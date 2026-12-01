@@ -32,3 +32,15 @@ export const toAttendee = (row) => ({
   checkedInAt: row.checked_in_at, // null until they are ticked off (and for historic data)
   registeredAt: row.registered_at,
 });
+
+// row from the venue_summary view
+export const toVenue = (row) => ({
+  id: row.location_id,
+  name: row.location_venue_name,
+  street: row.location_street_name,
+  city: row.location_city,
+  postcode: row.location_postcode,
+  active: row.active,
+  events: row.event_count,
+  upcomingEvents: row.upcoming_event_count,
+});
