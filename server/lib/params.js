@@ -1,5 +1,6 @@
 // Validation of URL / query-string input. Everything from the client arrives as a string.
 import { HttpError } from './http.js';
+import { parseUkDateTime } from './time.js';
 
 const bad = (message) => new HttpError(400, message);
 
@@ -93,5 +94,97 @@ export function parseWalkIn(body) {
     attendeeId: hasId ? parseId(b.attendeeId, 'attendeeId') : null,
     mealId: b.mealId === undefined || b.mealId === null ? null : parseId(b.mealId, 'mealId'),
     requirementIds: [...new Set(dietary.map((d) => parseId(d, 'dietary id')))],
+  };
+}
+
+// ---- venues --------------------------------------------------------------------------------------------
+function cleanText(value, label, min, max) {
+  if (typeof value !== 'string') throw bad(`${label} must be text`);
+  const s = value.trim().replace(/\s+/g, ' ');
+  if (s.length < min || s.length > max) throw bad(`${label} must be ${min} to ${max} characters`);
+  return s;
+}
+
+// 'ne1 6qf' -> 'NE1 6QF'. Deliberately only checks the general UK shape, not that the postcode really exists.
+export function normalisePostcode(value) {
+  const compact = String(value ?? '').toUpperCase().replace(/\s+/g, '');
+  if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(compact)) throw bad('Enter a UK postcode, for example NE1 6QF');
+  return `${compact.slice(0, -3)} ${compact.slice(-3)}`;
+}
+
+// Body of POST (all four fields needed) and PATCH (any of them, plus active) on /api/locations.
+export function parseVenueInput(body, { partial = false } = {}) {
+  const b = body ?? {};
+  const out = {};
+  for (const [key, label, min, max] of [['name', 'Venue name', 2, 100], ['street', 'Street', 2, 120], ['city', 'City', 2, 80]]) {
+    if (b[key] === undefined) {
+      if (!partial) throw bad(`${label} is required`);
+      continue;
+    }
+    out[key] = cleanText(b[key], label, min, max);
+  }
+  if (b.postcode === undefined) {
+    if (!partial) throw bad('Postcode is required');
+  } else {
+    out.postcode = normalisePostcode(b.postcode);
+  }
+  if (partial && b.active !== undefined) {
+    if (typeof b.active !== 'boolean') throw bad('active must be true or false');
+    out.active = b.active;
+  }
+  if (partial && Object.keys(out).length === 0) throw bad('Send at least one thing to change');
+  return out;
+}
+
+// ?status=active|retired|all  (default given by the caller)
+export function parseStatus(query, fallback = 'active') {
+  return oneOf(text(query, 'status') ?? fallback, ['active', 'retired', 'all'], 'status');
+}
+
+// ---- events --------------------------------------------------------------------------------------------
+function whole(value, label, min, max) {
+  const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+  if (!Number.isInteger(n) || n < min || n > max) throw bad(`${label} must be a whole number from ${min} to ${max}`);
+  return n;
+}
+
+function eventTime(value, label) {
+  try {
+    return parseUkDateTime(value);
+  } catch (err) {
+    throw bad(`${label} must be a date and time like 2026-12-10 12:30 (UK time): ${err.message}`);
+  }
+}
+
+// Body of POST /api/events (everything needed) and PATCH /api/events/:id (any of them).
+//   { name, locationId, start, end, capacity, predicted, volunteersNeeded }
+// start and end are UK time ('2026-12-10 12:30') or carry their own offset ('2026-12-10T12:30:00+00:00').
+// Rules that need other data (end after start, capacity against registrations, the venue) are checked in the query layer.
+export function parseEventInput(body, { partial = false } = {}) {
+  const b = body ?? {};
+  const out = {};
+  const present = (key, label) => {
+    if (b[key] !== undefined) return true;
+    if (!partial) throw bad(`${label} is required`);
+    return false;
+  };
+  if (present('name', 'Event name')) out.name = cleanText(b.name, 'Event name', 2, 120);
+  if (present('locationId', 'Venue')) out.locationId = parseId(b.locationId, 'venue');
+  if (present('start', 'Start time')) out.start = eventTime(b.start, 'Start time');
+  if (present('end', 'End time')) out.end = eventTime(b.end, 'End time');
+  if (present('capacity', 'Capacity')) out.capacity = whole(b.capacity, 'Capacity', 1, 10000);
+  if (present('predicted', 'Predicted attendance')) out.predicted = whole(b.predicted, 'Predicted attendance', 0, 10000);
+  if (present('volunteersNeeded', 'Volunteers needed')) out.volunteersNeeded = whole(b.volunteersNeeded, 'Volunteers needed', 0, 100);
+  if (partial && Object.keys(out).length === 0) throw bad('Send at least one thing to change');
+  return out;
+}
+
+// ?locationId=7&name=Gosforth%20Sunday%20Lunch&capacity=55   (name and capacity optional)
+export function parseSuggestionQuery(query) {
+  const capacity = text(query, 'capacity');
+  return {
+    locationId: parseId(text(query, 'locationId'), 'locationId'),
+    name: text(query, 'name')?.trim() || null,
+    capacity: capacity === undefined ? null : whole(capacity, 'capacity', 1, 10000),
   };
 }
