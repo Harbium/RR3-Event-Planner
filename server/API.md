@@ -65,6 +65,35 @@ Errors are `{ "error": "..." }` with a message written for people:
 
 If two walk-ins take the last portion of a meal at the same moment, exactly one succeeds.
 
+## Creating and editing events
+
+Times are UK time. Send `"2026-12-10 12:30"` (or `"2026-12-10T12:30"`) and it is stored correctly whether or not the clocks have changed; a time that carries its own offset, such as `"2026-07-10T12:30:00+01:00"`, is used as it is.
+A time that does not exist (the hour the clocks go forward) is refused, and on the repeated hour in October the earlier one is used. Responses give times with an offset, as everywhere else.
+
+### `GET /api/events/suggestions?locationId=7&name=Gosforth Sunday Lunch&capacity=55`
+Suggested figures for a new event, from history: the last 4 events with that name at the venue, otherwise the venue's last 8. `name` and `capacity` are optional. The screen should prefill with these but let the organiser change them.
+```json
+{ "basis": "series", "basedOn": 4, "rough": false, "capacity": 55, "predicted": 38, "volunteersNeeded": 5,
+  "message": "Based on the last 4 events called \"Gosforth Sunday Lunch\" at this venue." }
+```
+`basis` is `series`, `venue` or `none` (no history; the figures are `null`). `rough` is true when fewer than 3 events were used.
+
+### `POST /api/events`
+Body: `{ "name": "Gosforth Sunday Lunch", "locationId": 7, "start": "2026-12-13 12:30", "end": "2026-12-13 14:30", "capacity": 55, "predicted": 38, "volunteersNeeded": 5 }`. All seven are required.
+-> **201** `{ "ok": true, "event": { ...event shape... }, "warnings": [] }`
+- `warnings` lists other events at the same venue that overlap in time. It is advice, not an error: show it and let the organiser decide.
+- **400** (plain message): name, times, whole numbers out of range, end not after start, an event longer than 24 hours, predicted attendance above capacity, a venue that does not exist.
+- **409**: the venue has been retired.
+
+### `PATCH /api/events/:id`
+Body: any of the same fields. -> `{ "ok": true, "event": { ... }, "warnings": [] }`
+- **409** "This event has finished, so it cannot be edited." (finished events feed the reports, so they are read-only).
+- **409** "N people are already registered, so capacity cannot be lower than N."
+- 400 and 409 for the same reasons as creating; 404 if the event does not exist.
+
+### `DELETE /api/events/:id`
+Only an event with nothing attached can be deleted. -> `{ "ok": true, "deleted": true }`, or **409** "This event cannot be deleted because it has 27 registrations, 3 volunteers and a menu." Cancelling an event that has registrations is not available yet.
+
 ## People and reference data
 
 ### `GET /api/attendees?search=sam&eventId=752&limit=10`
@@ -74,6 +103,35 @@ With `eventId`, each result says whether they are already registered for that ev
 
 ### `GET /api/dietary-requirements`
 -> `[{ "id": 1, "name": "Vegan" }, ...]`. Small and rarely changes, so it is safe to cache.
+
+## Venues
+
+Venues are the places events happen. A venue that has events is **retired** rather than deleted: it stays on past events and in the reports, but is no longer offered when creating events.
+(Needs `server/db/venues.sql`.)
+
+### `GET /api/locations?status=active|retired|all`
+Default `active`, which is what the event form should offer. The venues screen can pass `status=all`. -> `[venue]`, ordered by name.
+```json
+{ "id": 4, "name": "Sunderland Minster", "street": "Church Ln", "city": "Sunderland", "postcode": "SR1 3ET",
+  "active": true, "events": 147, "upcomingEvents": 12 }
+```
+For fill rate, show rate and other statistics per venue, use `GET /api/reports/venues` (same venue ids).
+
+### `GET /api/locations/:id`
+One venue (same shape). 404 if it does not exist.
+
+### `POST /api/locations`
+Body: `{ "name": "Heaton Community Centre", "street": "Chillingham Rd", "city": "Newcastle upon Tyne", "postcode": "ne6 5lp" }`. All four are required.
+The postcode is tidied to `NE6 5LP`; only its general UK shape is checked, not that it exists.
+-> **201** `{ "ok": true, "venue": { ... } }`. **409** "A venue with that name and postcode already exists". **400** with a plain message for anything missing or the wrong length.
+
+### `PATCH /api/locations/:id`
+Body: any of `name`, `street`, `city`, `postcode`, `active`. `{ "active": false }` retires a venue and `{ "active": true }` brings it back.
+-> `{ "ok": true, "venue": { ... }, "warnings": [] }`. Retiring a venue that still has upcoming events adds a warning (they are not affected).
+
+### `DELETE /api/locations/:id`
+A venue with no events is deleted. One that has events is retired instead; the response says which happened.
+-> `{ "ok": true, "outcome": "deleted" | "retired", "message": "...", "venue": { ... } | null, "warnings": [] }`. Show `message` to the person.
 
 ## Reports (read-only)
 

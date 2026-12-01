@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { HttpError } from '../lib/http.js';
-import { parseId, parseEventFilters, parseWalkIn } from '../lib/params.js';
+import { parseId, parseEventFilters, parseWalkIn, parseEventInput, parseSuggestionQuery } from '../lib/params.js';
 import {
   listEvents, getEvent, getEventAttendees, getEventMenu, setAttendance, addWalkIn,
+  createEvent, updateEvent, removeEvent, suggestEventFigures,
 } from '../queries/events.js';
 
 const router = Router();
@@ -11,6 +12,35 @@ const router = Router();
 // -> { items: [event], total }
 router.get('/', async (req, res) => {
   res.json(await listEvents(parseEventFilters(req.query)));
+});
+
+// GET /api/events/suggestions?locationId=&name=&capacity=  -> suggested figures for a new event, from history
+// { basis: 'series'|'venue'|'none', basedOn, rough, capacity, predicted, volunteersNeeded, message }
+// Must be declared before /:id, which would otherwise treat "suggestions" as an id.
+router.get('/suggestions', async (req, res) => {
+  res.json(await suggestEventFigures(parseSuggestionQuery(req.query)));
+});
+
+// POST /api/events  body { name, locationId, start, end, capacity, predicted, volunteersNeeded }
+// -> 201 { ok, event, warnings }.  start and end are UK time ('2026-12-10 12:30') or carry an offset.
+router.post('/', async (req, res) => {
+  const { event, warnings } = await createEvent(parseEventInput(req.body));
+  res.status(201).json({ ok: true, event, warnings });
+});
+
+// PATCH /api/events/:id  body: any of the fields above -> { ok, event, warnings }
+router.patch('/:id', async (req, res) => {
+  const id = parseId(req.params.id, 'event id');
+  const result = await updateEvent(id, parseEventInput(req.body, { partial: true }));
+  if (!result) throw new HttpError(404, 'Event not found');
+  res.json({ ok: true, ...result });
+});
+
+// DELETE /api/events/:id -> { ok, deleted }. Only an event with no registrations, volunteers or menu.
+router.delete('/:id', async (req, res) => {
+  const removed = await removeEvent(parseId(req.params.id, 'event id'));
+  if (!removed) throw new HttpError(404, 'Event not found');
+  res.json({ ok: true, deleted: true });
 });
 
 // GET /api/events/:id -> event
