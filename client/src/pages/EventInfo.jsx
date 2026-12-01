@@ -1,24 +1,24 @@
 import { useParams } from 'react-router'
-import { fetchEvent } from '../api/events.js'
-import { useFetch } from '../hooks/useFetch.js'
+import { useCheckIn } from '../hooks/useCheckIn.js'
 import EventCard from '../components/EventCard.jsx'
 import CheckIn from '../components/CheckIn.jsx'
 
-export default function EventInfomation() {
-  const { id } = useParams() // use id param from URL
-  const { data: event, loading, error } = useFetch(
-    (opts) => fetchEvent(id, opts),
-    [id]
-  )
+export default function EventInformation() {
+  const { id } = useParams()
 
-  if (loading) return <p>Loading event...</p>
-  if (error) return <p>Could not load event: {error}</p>
+  // one hook for the whole page, so the event card and the check-in list share the same live data
+  const checkIn = useCheckIn(id)
+
+  if (checkIn.loading) return <p>Loading event...</p>
+  if (checkIn.error) return <p>Could not load event: {checkIn.error}</p>
+
+  // the card shows the live counts, so it moves when someone is ticked; everything else is the event as before 
+  const event = { ...checkIn.event, registered: checkIn.counts.registered, attended: checkIn.counts.attended }
 
   return (
     <>
       <EventCard event = {event} />
-      <CheckIn eventId = {event.id}/>
-      
-    </>
+      <CheckIn checkIn = {checkIn} />
+      </>
   )
 }
