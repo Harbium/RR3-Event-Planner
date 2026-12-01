@@ -3,18 +3,18 @@ import { fetchAll } from './db.js';
 
 const pct = (part, whole) => (whole > 0 ? Math.round((1000 * part) / whole) / 10 : null); // 1 decimal place
 
-async function rows(view, columns = '*') {
+async function readView(view, columns = '*') {
   const { data, error } = await supabase.from(view).select(columns);
   if (error) throw error;
   return data;
 }
 
-// Headline numbers + per-venue + dietary demand. Three small reads of pre-aggregated views.
+// Headline numbers, per-venue totals and dietary demand: three small reads of views that are already added up.
 export async function getOverview() {
   const [[o], venues, dietary] = await Promise.all([
-    rows('report_overview'),
-    rows('report_by_location'),
-    rows('report_dietary_summary'),
+    readView('report_overview'),
+    readView('report_by_location'),
+    readView('report_dietary_summary'),
   ]);
 
   return {
@@ -46,8 +46,8 @@ export async function getOverview() {
   };
 }
 
-// { eventId: { 'Vegan': 4, 'Halal': 7 } } for a list of events (registered counts).
-// Done in chunks so one request never goes past Supabase's 1000-row response limit.
+// Dietary counts for a list of events, as { eventId: { Vegan: 4, Halal: 7 } }. Asks 50 events at a time so a
+// response never goes past Supabase's 1000-row limit.
 export async function getDietaryByEvent(eventIds) {
   const out = {};
   for (let i = 0; i < eventIds.length; i += 50) {
@@ -60,8 +60,6 @@ export async function getDietaryByEvent(eventIds) {
   }
   return out;
 }
-
-// ---- time series & comparisons (all past events) ----------------------------------------
 
 // One row per month: attendance, capacity, rates, forecasts and volunteer coverage.
 export async function getMonthly(range) {

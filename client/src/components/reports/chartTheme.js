@@ -1,8 +1,8 @@
-// Shared look + helpers for the report charts.
-//
-// COLOURS: each chart series uses  var(--rpt-N, <default>).  Nothing defines --rpt-1..8 yet, so the
-// defaults below apply (colour-blind friendly, first one matches --primary). To restyle the charts,
-// define --rpt-1 ... --rpt-8 in styles/tokens.css. No chart code needs to change.
+// Shared look and helpers for the report charts.
+
+// Series colours are var(--rpt-1) to var(--rpt-8), with the defaults below as the fallback. Nothing defines those
+// variables yet, so the defaults apply (colour-blind friendly, and the first matches --primary).
+// To restyle the charts, define --rpt-1 to --rpt-8 in styles/tokens.css. No chart code has to change.
 const DEFAULTS = ['#2563eb', '#d97706', '#15803d', '#7c3aed', '#be185d', '#0f766e', '#64748b', '#a16207']
 export const color = (i) => `var(--rpt-${(i % 8) + 1}, ${DEFAULTS[i % 8]})`
 

@@ -1,7 +1,5 @@
 import { supabase } from '../supabase.js';
-
-// Escape characters that mean something in a LIKE pattern so a search for "50%" finds "50%", not everything.
-const likeEscape = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+import { escapeLike } from './db.js';
 
 // Find people by name (names and dietary needs only, never contact details).
 // With eventId, each result says whether they are already registered for that event.
@@ -9,7 +7,7 @@ export async function searchAttendees({ search, eventId, limit }) {
   const { data, error } = await supabase
     .from('attendees')
     .select('attendee_id, attendee_name, attendee_requirements ( requirement_id, dietary_requirements ( requirement_name ) )')
-    .ilike('attendee_name', `%${likeEscape(search)}%`)
+    .ilike('attendee_name', `%${escapeLike(search)}%`)
     .order('attendee_name')
     .order('attendee_id')
     .limit(limit);

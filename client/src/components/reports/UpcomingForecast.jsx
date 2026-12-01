@@ -8,6 +8,12 @@ import { getUpcomingForecast } from '../../api/reports.js'
 import { useFetch } from '../../hooks/useFetch.js'
 import { formatDateTime } from '../../lib/format.js'
 
+// What to tell the organiser about an event's menu.
+function menuStatus(event, forecast) {
+  if (!event.menuPlanned) return 'Menu not planned'
+  return forecast.meals.some((m) => m.shortfall) ? 'May run short' : 'Stock looks fine'
+}
+
 // Expected attendance, meals and dietary needs for the next events, with a detail view of one event.
 // Props: limit = how many upcoming events to list (default 10).
 export default function UpcomingForecast({ limit = 10 }) {
@@ -54,10 +60,7 @@ export default function UpcomingForecast({ limit = 10 }) {
                   <td>{f.registered}</td>
                   <td>{f.attended} ({f.attendedRange[0]}-{f.attendedRange[1]})</td>
                   <td>{e.staffPredicted}</td>
-                  <td>
-                    {!e.menuPlanned ? 'Menu not planned'
-                      : f.meals.some((m) => m.shortfall) ? 'May run short' : 'Stock looks fine'}
-                  </td>
+                  <td>{menuStatus(e, f)}</td>
                   <td>
                     <Button size="sm" variant={e.id === event.id ? 'default' : 'outline'} onClick={() => setSelectedId(e.id)}>
                       {e.id === event.id ? 'Shown' : 'Show'}

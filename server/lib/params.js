@@ -1,4 +1,4 @@
-// Validation of URL / query-string input. Everything from the client arrives as a string.
+// Input checks for the routes. Whatever the client sends is untrusted text until it has been checked here.
 import { HttpError } from './http.js';
 import { parseUkDateTime } from './time.js';
 
@@ -22,7 +22,7 @@ function oneOf(value, allowed, name) {
   return value;
 }
 
-// 'YYYY-MM-DD' -> Date at 00:00 UTC (a day is close enough for filtering events)
+// 'YYYY-MM-DD' -> a Date at midnight UTC. A whole day is precise enough for filtering events.
 function parseDay(value, name) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw bad(`${name} must look like YYYY-MM-DD`);
   const d = new Date(`${value}T00:00:00Z`);
@@ -30,7 +30,7 @@ function parseDay(value, name) {
   return d;
 }
 
-// ?from=YYYY-MM-DD&to=YYYY-MM-DD for report endpoints. Returns the same strings (validated) or undefined.
+// ?from=YYYY-MM-DD&to=YYYY-MM-DD for the report endpoints. Checked, then handed back as the same strings.
 export function parseDateRange(query) {
   const from = text(query, 'from');
   const to = text(query, 'to');
@@ -49,9 +49,7 @@ export function parsePaging(query, { defaultLimit = 20, maxLimit = 100 } = {}) {
   return { limit, offset };
 }
 
-// Filters shared by GET /api/events and GET /api/reports/events
-//   when=upcoming|past|all   (default upcoming)   from=YYYY-MM-DD   to=YYYY-MM-DD (inclusive)
-//   location=<location id>   limit, offset
+// Filters shared by GET /api/events and GET /api/reports/events: when, from, to (inclusive), location, limit, offset.
 export function parseEventFilters(query, { defaultWhen = 'upcoming', defaultLimit = 20, maxLimit = 100 } = {}) {
   const when = oneOf(text(query, 'when') ?? defaultWhen, ['upcoming', 'past', 'all'], 'when');
   const from = text(query, 'from');
@@ -68,14 +66,13 @@ export function parseEventFilters(query, { defaultWhen = 'upcoming', defaultLimi
   };
 }
 
-// Body of POST /api/events/:id/walk-ins
-//   { name: "Sam Taylor", dietary: [1, 6], mealId: 2 }     a new person
-//   { attendeeId: 123, mealId: 2 }                         someone already in the system
-// mealId is optional (null = no meal chosen).
+// Body of POST /api/events/:id/walk-ins. Either a new person { name, dietary: [ids] } or someone we already
+// have { attendeeId }. mealId is optional.
 export function parseWalkIn(body) {
   const b = body ?? {};
   const hasName = b.name !== undefined && b.name !== null && b.name !== '';
   const hasId = b.attendeeId !== undefined && b.attendeeId !== null;
+  // we need one or the other: both given, or neither, is a mistake
   if (hasName === hasId) throw bad('Send either a name (new person) or an attendeeId (existing person)');
 
   let name = null;
@@ -97,7 +94,6 @@ export function parseWalkIn(body) {
   };
 }
 
-// ---- venues --------------------------------------------------------------------------------------------
 function cleanText(value, label, min, max) {
   if (typeof value !== 'string') throw bad(`${label} must be text`);
   const s = value.trim().replace(/\s+/g, ' ');
@@ -105,14 +101,14 @@ function cleanText(value, label, min, max) {
   return s;
 }
 
-// 'ne1 6qf' -> 'NE1 6QF'. Deliberately only checks the general UK shape, not that the postcode really exists.
+// 'ne1 6qf' -> 'NE1 6QF'. Only checks the shape of a UK postcode, not that it exists.
 export function normalisePostcode(value) {
   const compact = String(value ?? '').toUpperCase().replace(/\s+/g, '');
   if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(compact)) throw bad('Enter a UK postcode, for example NE1 6QF');
   return `${compact.slice(0, -3)} ${compact.slice(-3)}`;
 }
 
-// Body of POST (all four fields needed) and PATCH (any of them, plus active) on /api/locations.
+// POST /api/locations needs name, street, city and postcode. PATCH takes any of them, plus active.
 export function parseVenueInput(body, { partial = false } = {}) {
   const b = body ?? {};
   const out = {};
@@ -141,7 +137,6 @@ export function parseStatus(query, fallback = 'active') {
   return oneOf(text(query, 'status') ?? fallback, ['active', 'retired', 'all'], 'status');
 }
 
-// ---- events --------------------------------------------------------------------------------------------
 function whole(value, label, min, max) {
   const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
   if (!Number.isInteger(n) || n < min || n > max) throw bad(`${label} must be a whole number from ${min} to ${max}`);
@@ -156,10 +151,9 @@ function eventTime(value, label) {
   }
 }
 
-// Body of POST /api/events (everything needed) and PATCH /api/events/:id (any of them).
-//   { name, locationId, start, end, capacity, predicted, volunteersNeeded }
-// start and end are UK time ('2026-12-10 12:30') or carry their own offset ('2026-12-10T12:30:00+00:00').
-// Rules that need other data (end after start, capacity against registrations, the venue) are checked in the query layer.
+// POST /api/events needs every field, PATCH takes any of them: name, locationId, start, end, capacity, predicted,
+// volunteersNeeded. start and end are UK time ('2026-12-10 12:30') or carry their own offset ('...T12:30:00+00:00').
+// Rules that need other data (end after start, capacity against bookings, the venue) live in queries/events.js.
 export function parseEventInput(body, { partial = false } = {}) {
   const b = body ?? {};
   const out = {};

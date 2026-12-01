@@ -6,8 +6,8 @@ import { searchAttendees } from '../queries/attendees.js';
 const router = Router();
 
 // GET /api/attendees?search=sam&eventId=752&limit=10
-// -> [{ id, name, dietary: [names], dietaryIds: [ids], registeredForEvent }]   (registeredForEvent only with eventId)
-// Used to find an existing person when adding a walk-in. Names and dietary needs only, no contact details.
+// Finds an existing person when adding a walk-in. Names and dietary needs only, never contact details.
+// With eventId, each result also says whether they are already registered for that event.
 router.get('/', async (req, res) => {
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
   if (search.length < 2) throw new HttpError(400, 'search must be at least 2 characters');

@@ -8,27 +8,24 @@ import {
 
 const router = Router();
 
-// GET /api/events?when=upcoming|past|all&from=&to=&location=&limit=&offset=
-// -> { items: [event], total }
+// GET /api/events  (when, from, to, location, limit, offset)
 router.get('/', async (req, res) => {
   res.json(await listEvents(parseEventFilters(req.query)));
 });
 
-// GET /api/events/suggestions?locationId=&name=&capacity=  -> suggested figures for a new event, from history
-// { basis: 'series'|'venue'|'none', basedOn, rough, capacity, predicted, volunteersNeeded, message }
-// Must be declared before /:id, which would otherwise treat "suggestions" as an id.
+// GET /api/events/suggestions  starting figures for a new event, worked out from past ones.
+// Has to sit above /:id, otherwise Express reads "suggestions" as an event id.
 router.get('/suggestions', async (req, res) => {
   res.json(await suggestEventFigures(parseSuggestionQuery(req.query)));
 });
 
-// POST /api/events  body { name, locationId, start, end, capacity, predicted, volunteersNeeded }
-// -> 201 { ok, event, warnings }.  start and end are UK time ('2026-12-10 12:30') or carry an offset.
+// POST /api/events  create an event. start and end are UK time unless they carry an offset.
 router.post('/', async (req, res) => {
   const { event, warnings } = await createEvent(parseEventInput(req.body));
   res.status(201).json({ ok: true, event, warnings });
 });
 
-// PATCH /api/events/:id  body: any of the fields above -> { ok, event, warnings }
+// PATCH /api/events/:id  change any of the same fields
 router.patch('/:id', async (req, res) => {
   const id = parseId(req.params.id, 'event id');
   const result = await updateEvent(id, parseEventInput(req.body, { partial: true }));
@@ -36,30 +33,29 @@ router.patch('/:id', async (req, res) => {
   res.json({ ok: true, ...result });
 });
 
-// DELETE /api/events/:id -> { ok, deleted }. Only an event with no registrations, volunteers or menu.
+// DELETE /api/events/:id  only works while the event has no registrations, volunteers or menu
 router.delete('/:id', async (req, res) => {
   const removed = await removeEvent(parseId(req.params.id, 'event id'));
   if (!removed) throw new HttpError(404, 'Event not found');
   res.json({ ok: true, deleted: true });
 });
 
-// GET /api/events/:id -> event
+// GET /api/events/:id
 router.get('/:id', async (req, res) => {
   const event = await getEvent(parseId(req.params.id, 'event id'));
   if (!event) throw new HttpError(404, 'Event not found');
   res.json(event);
 });
 
-// GET /api/events/:id/attendees -> [{ id, name, dietary[], meal, attended, registeredAt }]
+// GET /api/events/:id/attendees
 router.get('/:id/attendees', async (req, res) => {
   const id = parseId(req.params.id, 'event id');
   if (!(await getEvent(id))) throw new HttpError(404, 'Event not found');
   res.json(await getEventAttendees(id));
 });
 
-// GET /api/events/:id/checkin  -> everything the check-in screen needs in ONE request (poll this to keep it live)
-// { serverTime, event, counts: { registered, attended, notArrived, walkIns, overCapacity }, attendees: [...], menu: [...] }
-// counts are worked out from the same list that is returned, so they can never disagree with it.
+// GET /api/events/:id/checkin  everything the check-in screen needs in one request, so it can simply poll this.
+// The counts come from the same list that is returned, so the two can never disagree.
 router.get('/:id/checkin', async (req, res) => {
   const id = parseId(req.params.id, 'event id');
   const [event, attendees, menu] = await Promise.all([getEvent(id), getEventAttendees(id), getEventMenu(id)]);
@@ -81,8 +77,7 @@ router.get('/:id/checkin', async (req, res) => {
   });
 });
 
-// PATCH /api/events/:id/attendees/:attendeeId   body: { "attended": true|false }  (check-in)
-// -> { ok, attended, checkedInAt }.  Safe to repeat; checking in someone already in keeps their first arrival time.
+// PATCH /api/events/:id/attendees/:attendeeId  { "attended": true|false }  checks someone in or out
 router.patch('/:id/attendees/:attendeeId', async (req, res) => {
   const eventId = parseId(req.params.id, 'event id');
   const attendeeId = parseId(req.params.attendeeId, 'attendee id');
@@ -93,10 +88,8 @@ router.patch('/:id/attendees/:attendeeId', async (req, res) => {
   res.json({ ok: true, attended: req.body.attended, checkedInAt: result.checkedInAt });
 });
 
-// POST /api/events/:id/walk-ins   body: { name, dietary: [ids], mealId }  or  { attendeeId, mealId }
-// Registers someone on the day and checks them in. Allowed on any event, and past capacity (see overCapacity).
-// -> 201 { ok, attendee, registered, capacity, overCapacity }.  409 with a plain message if the meal has run
-// out, does not suit them, is not on the menu, or they are already registered.
+// POST /api/events/:id/walk-ins  registers someone on the day and checks them in.
+// Allowed past capacity (the response says overCapacity). A meal problem or a repeat registration comes back as a 409.
 router.post('/:id/walk-ins', async (req, res) => {
   const eventId = parseId(req.params.id, 'event id');
   const input = parseWalkIn(req.body);
