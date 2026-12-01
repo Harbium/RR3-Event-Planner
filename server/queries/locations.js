@@ -1,13 +1,11 @@
 // All Supabase access for venues (the `location` table). Routes call these; they never build queries themselves.
 import { supabase } from '../supabase.js';
+import { escapeLike } from './db.js';
 import { toVenue } from '../lib/mappers.js';
 import { HttpError } from '../lib/http.js';
 
 const COLUMNS =
   'location_id, location_venue_name, location_street_name, location_city, location_postcode, active, event_count, upcoming_event_count';
-
-// Escape characters that mean something in a LIKE pattern so a name is matched literally.
-const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 // status: 'active' | 'retired' | 'all'. Ordered by name.
 export async function listVenues({ status }) {

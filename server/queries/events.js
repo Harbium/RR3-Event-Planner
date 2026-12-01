@@ -97,8 +97,8 @@ export async function getEventMenu(eventId) {
   }));
 }
 
-// Check an attendee in or out. Returns { checkedInAt } (null when checking out), or null if they are not
-// registered for that event. Safe to repeat: checking in someone who is already in keeps their first arrival time.
+// Check someone in or out. Gives back { checkedInAt }, or null if they are not registered for this event.
+// Checking in someone who is already in keeps their first arrival time, so repeating it does no harm.
 export async function setAttendance(eventId, attendeeId, attended) {
   if (!attended) {
     const { data, error } = await supabase
@@ -144,8 +144,7 @@ const WALK_IN_ERRORS = {
   MEAL_SOLD_OUT: [409, 'That meal has run out. Choose another meal.'],
 };
 
-// Register a walk-in and check them in, in one step (see register_walk_in in server/db/checkin.sql).
-// Returns { attendee, registered, capacity, overCapacity }.
+// Register a walk-in and check them in, all in one go. The work is done by register_walk_in in server/db/checkin.sql.
 export async function addWalkIn(eventId, { name, attendeeId, mealId, requirementIds }) {
   const { data, error } = await supabase.rpc('register_walk_in', {
     p_event_id: eventId,
@@ -166,8 +165,6 @@ export async function addWalkIn(eventId, { name, attendeeId, mealId, requirement
     overCapacity: data.overCapacity,
   };
 }
-
-// ---- creating, editing and removing events -------------------------------------------------------------
 
 // Finished events feed the reports, so they are read-only. Flip this if that is ever wanted.
 const FINISHED_EVENTS_EDITABLE = false;
@@ -223,7 +220,7 @@ async function overlapWarnings({ locationId, start, end, exceptId = null }) {
   );
 }
 
-// Create an event. Returns { event, warnings }.
+// Create an event. A clash with another event at the venue comes back as a warning, not an error.
 export async function createEvent(input) {
   assertSensible(input);
   await assertVenueUsable(input.locationId);
@@ -246,8 +243,7 @@ export async function createEvent(input) {
   return { event: await getEvent(data.event_id), warnings };
 }
 
-// Change any of name, venue, start, end, capacity, predicted, volunteersNeeded.
-// Returns { event, warnings }, or null if the event does not exist.
+// Change any of an event's fields. Gives back null if the event does not exist.
 export async function updateEvent(id, fields) {
   const row = await getEventRow(id);
   if (!row) return null;
@@ -296,7 +292,7 @@ export async function updateEvent(id, fields) {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const joinList = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0]);
 
-// Delete an event only if nothing hangs off it. Returns true, or null if it does not exist.
+// Delete an event, but only while nothing is attached to it. Gives back null if it does not exist.
 export async function removeEvent(id) {
   if (!(await getEventRow(id))) return null;
 
@@ -318,38 +314,34 @@ export async function removeEvent(id) {
   return true;
 }
 
-// Suggested figures for a new event, from history: the last 4 events with the same name at the venue, else the
-// venue's last 8 events. Returns { basis, basedOn, rough, capacity, predicted, volunteersNeeded, message }.
+// Past events at a venue that people actually came to, newest first. Pass a name to get just that series.
+async function pastEventsAt(locationId, limit, name = null) {
+  let q = supabase
+    .from('event_summary')
+    .select('capacity, attended, volunteers_needed')
+    .eq('location_id', locationId)
+    .lt('event_end_datetime', new Date().toISOString())
+    .gt('attended', 0)
+    .order('event_start_datetime', { ascending: false })
+    .limit(limit);
+  if (name) q = q.eq('name', name);
+  const { data, error } = await q;
+  if (error) throw error;
+  return data;
+}
+
+// Starting figures for a new event: the last 4 events with the same name at the venue, otherwise the venue's last 8.
 export async function suggestEventFigures({ locationId, name, capacity }) {
   const venue = await loadVenue(locationId);
   if (!venue) throw new HttpError(404, 'Venue not found');
 
-  const history = async (limit, seriesName) => {
-    let q = supabase
-      .from('event_summary')
-      .select('capacity, attended, volunteers_needed')
-      .eq('location_id', locationId)
-      .lt('event_end_datetime', new Date().toISOString())
-      .gt('attended', 0)
-      .order('event_start_datetime', { ascending: false })
-      .limit(limit);
-    if (seriesName) q = q.eq('name', seriesName);
-    const { data, error } = await q;
-    if (error) throw error;
-    return data;
-  };
-
-  let basis = 'none';
-  let rows = [];
-  if (name) {
-    rows = await history(4, name);
-    if (rows.length) basis = 'series';
+  let basis = 'series';
+  let rows = name ? await pastEventsAt(locationId, 4, name) : [];
+  if (rows.length === 0) {
+    basis = 'venue';
+    rows = await pastEventsAt(locationId, 8);
   }
-  if (!rows.length) {
-    rows = await history(8, null);
-    if (rows.length) basis = 'venue';
-  }
-  if (!rows.length) {
+  if (rows.length === 0) {
     return {
       basis: 'none', basedOn: 0, rough: true, capacity: null, predicted: null, volunteersNeeded: null,
       message: `There is no history at ${venue.location_venue_name} yet, so there is nothing to suggest. Enter your own figures.`,
