@@ -71,12 +71,12 @@ export const createEvent = (body) =>
 
 // body can hold any of the same fields; send only what changed 
 export const updateEvent = (id, body) =>
-  api('/events/${id}', {
+  api(`/events/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   })
-
+  
 // starting figures for a new event, worked out from past events 
 // -> { basis: 'series'|'venue'|'none', basedOn, rough, capacity, predicted, volunteersNeeded, message}
 // Figures are null when basis is 'none'
