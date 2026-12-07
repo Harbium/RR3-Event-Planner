@@ -36,6 +36,18 @@ export default function StyleGuide() {
         </div>
       </section>
 
+      <section className="space-y-3">
+        <h2>Chart colours</h2>
+        <div className="flex flex-wrap gap-4">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+            <div key={n} className="flex items-center gap-2">
+              <span className="size-6 rounded" style={{ background: `var(--rpt-${n})` }} />
+              <span className="text-sm">--rpt-{n}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section className="max-w-md space-y-3">
         <h2>Form</h2>
         <div className="space-y-2">
