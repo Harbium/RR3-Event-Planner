@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { Button } from './ui/button';
 import { Card, CardTitle, CardDescription, CardHeader } from './ui/card';
 import AttendanceTrendChart from './reports/AttendanceTrendChart';
 import RatesTrendChart from './reports/RatesTrendChart';
@@ -17,52 +18,91 @@ import { percent } from '../lib/format.js';
 
 // A plain assembly of the report components, so there is one page to see them all.
 // Each chart fetches its own data, so any of them can be used on any page on its own.
+// Layout: headline numbers at the top (same as the dashboard), then each topic as a section.
+// Charts sit two side by side on big screens and stack on phones and tablets.
 export default function Reports() {
     const { data, loading, error } = useFetch(getReportOverview);
 
-    return (
-        <>
-            <Link to="/">Back to events</Link>
-            <h1>Reports</h1>
+    const s = data?.summary;
+    const stats = s && [
+        { label: 'Events held', value: s.pastEvents },
+        { label: 'Upcoming events', value: s.upcomingEvents },
+        { label: 'Show rate', value: percent(s.pastAttended, s.pastRegistered) },
+        { label: 'Volunteer slots filled', value: percent(s.pastVolunteersBooked, s.pastVolunteersNeeded) },
+    ];
 
-            {loading && <p>Loading...</p>}
-            {error && <p role="alert">{error}</p>}
-            {data && (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Overview</CardTitle>
-                        <CardDescription>
-                            {data.summary.totalEvents} events ({data.summary.pastEvents} held, {data.summary.upcomingEvents} upcoming) ·{" "}
-                            {data.summary.pastAttended} of {data.summary.pastRegistered} registered people attended
-                            ({percent(data.summary.pastAttended, data.summary.pastRegistered)}) ·{" "}
-                            {data.summary.pastVolunteersBooked} of {data.summary.pastVolunteersNeeded} volunteer slots filled
-                        </CardDescription>
-                    </CardHeader>
-                </Card>
+    return (
+        <main className="mx-auto flex max-w-6xl flex-col gap-8 p-4">
+            <div className="flex flex-col gap-3">
+                <Button variant="outline" className="w-fit" nativeButton={false} render={<Link to="/" />}>
+                    ← Back to events
+                </Button>
+                <h1>Reports</h1>
+            </div>
+
+            {loading && <p className="text-muted-foreground">Loading...</p>}
+            {error && <p role="alert">Could not load reports: {error}</p>}
+
+            {stats && (
+                <section aria-label="Overview" className="flex flex-col gap-2">
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                        {stats.map((stat) => (
+                            <Card key={stat.label}>
+                                <CardHeader>
+                                    <CardDescription>{stat.label}</CardDescription>
+                                    <CardTitle style={{ fontSize: 'var(--text-stat)' }}>{stat.value}</CardTitle>
+                                </CardHeader>
+                            </Card>
+                        ))}
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        {s.totalEvents} events in total. {s.pastAttended} of {s.pastRegistered} registered people attended.
+                    </p>
+                </section>
             )}
 
-            <h2>Coming up</h2>
-            <UpcomingForecast />
+            <section className="flex flex-col gap-4">
+                <h2>Coming up</h2>
+                <UpcomingForecast />
+            </section>
 
-            <h2>Attendance</h2>
-            <AttendanceTrendChart />
-            <RatesTrendChart />
-            <VenueComparisonChart />
+            <section className="flex flex-col gap-4">
+                <h2>Attendance</h2>
+                <AttendanceTrendChart />
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <RatesTrendChart />
+                    <VenueComparisonChart />
+                </div>
+            </section>
 
-            <h2>Forecasting</h2>
-            <ForecastAccuracyChart />
-            <ForecastBiasChart />
+            <section className="flex flex-col gap-4">
+                <h2>Forecasting</h2>
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <ForecastAccuracyChart />
+                    <ForecastBiasChart />
+                </div>
+            </section>
 
-            <h2>Meals</h2>
-            <MealDemandChart />
-            <MealWasteChart />
+            <section className="flex flex-col gap-4">
+                <h2>Meals</h2>
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <MealDemandChart />
+                    <MealWasteChart />
+                </div>
+            </section>
 
-            <h2>Dietary requirements</h2>
-            <DietaryTrendChart />
-            <DietaryByVenueChart />
+            <section className="flex flex-col gap-4">
+                <h2>Dietary requirements</h2>
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <DietaryTrendChart />
+                    <DietaryByVenueChart />
+                </div>
+            </section>
 
-            <h2>Volunteers</h2>
-            <VolunteerCoverageChart />
-        </>
+            <section className="flex flex-col gap-4">
+                <h2>Volunteers</h2>
+                <VolunteerCoverageChart />
+            </section>
+        </main>
     );
 }
