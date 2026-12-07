@@ -2,6 +2,8 @@ import { useParams } from 'react-router'
 import { useCheckIn } from '../hooks/useCheckIn.js'
 import EventCard from '../components/EventCard.jsx'
 import CheckIn from '../components/CheckIn.jsx'
+import { Link } from 'react-router'
+import {Button} from '../components/ui/button.jsx'
 
 export default function EventInformation() {
   const { id } = useParams()
@@ -18,7 +20,10 @@ export default function EventInformation() {
   return (
     <>
       <EventCard event = {event} />
-      <CheckIn checkIn = {checkIn} />
-      </>
-  )
-}
+      {new Date(event.end) > new Date() && (
+        <Button asChild>
+          <Link to={`/events/${id}/edit`}>Edit event</Link>
+        </Button>
+      )}
+    </>
+  )}

@@ -13,6 +13,8 @@ export default function App() {
 		<Suspense fallback={<p>Loading...</p>}>
 			<Routes>
 				<Route path="/" element={<Dashboard />} />
+				<Route path="/events/new" element={<EventNew />} />
+				<Route path="/events/:id/edit" element={<EventEdit />} />
 				<Route path="/events/:id" element={<EventInfomation />} />
 				<Route path="/reports" element={<Reports />} />
 				   <Route path="/style-guide" element={<StyleGuide />} />
