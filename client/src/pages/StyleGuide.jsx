@@ -9,6 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose,
 } from "@/components/ui/dialog"
+import { StatusMessage } from "@/components/ui/status-message"
 
 // page to check our components match the design spec - open /style-guide
 export default function StyleGuide() {
@@ -111,6 +112,25 @@ export default function StyleGuide() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      </section>
+
+      <section className="max-w-xl space-y-3">
+        <h2>Status messages</h2>
+        <StatusMessage type="loading" title="Loading events..." />
+        <StatusMessage type="empty" title="No events yet">
+          Create an event and it will show here.
+        </StatusMessage>
+        <StatusMessage
+          type="error"
+          title="Couldn't load events"
+          action={<Button size="sm" variant="outline">Try again</Button>}
+        >
+          Check your internet connection and try again.
+        </StatusMessage>
+        <StatusMessage type="warning" title="No connection">
+          Showing the last update at 12:41. Changes may not be saved.
+        </StatusMessage>
+        <StatusMessage type="success" title="Event saved" />
       </section>
     </main>
   )
