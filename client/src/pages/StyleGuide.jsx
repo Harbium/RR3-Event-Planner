@@ -1,3 +1,4 @@
+import WalkInForm from "@/components/WalkInForm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -93,6 +94,23 @@ export default function StyleGuide() {
             </TableRow>
           </TableBody>
         </Table>
+      </section>
+
+      <section className="space-y-3">
+        <h2>Walk-in form</h2>
+        <WalkInForm
+          requirements={[
+            { id: 1, name: "Vegetarian" },
+            { id: 2, name: "Vegan" },
+            { id: 3, name: "Halal" },
+            { id: 4, name: "Nut allergy" },
+          ]}
+          menu={[
+            { id: 1, name: "Lentil stew", remaining: 12, satisfies: [1, 2, 3, 4] },
+            { id: 2, name: "Chicken curry", remaining: 4, satisfies: [3, 4] },
+            { id: 3, name: "Cheese pasta", remaining: 0, satisfies: [1, 4] },
+          ]}
+        />
       </section>
 
       <section className="space-y-3">
