@@ -24,7 +24,8 @@ export default function CheckIn({ checkIn}) {
       <CardContent>
         <CardDescription aria-live="polite">
           Arrived: {counts.attended} / {counts.registered} 
-          {counts.walkIns > 0 && ', including ${counts.walkIns} <walk-in1>counts.walkIns === 1 ? "" : "s"'}</CardDescription>
+          {counts.walkIns > 0 &&
+          `, including ${counts.walkIns} walk-in${counts.walkIns === 1 ? "" : "s"}`}</CardDescription>
 
           {counts.overCapacity && (
             <p role="alert">
@@ -54,7 +55,7 @@ export default function CheckIn({ checkIn}) {
           )}
           <ul>
             {visible.map((p) => (
-              <li keky={p.id}>
+              <li key={p.id}>
                 <span>
                   {p.name}
                   {p.meal && ` ${p.meal}`}
@@ -68,7 +69,7 @@ export default function CheckIn({ checkIn}) {
                     : "Not arrived"}
                 </span>{" "}
                 {/* Only this person's button is disabled while their save is in flight */}
-                <Button siz="sm" disabled={saving[p.id]} onClick={() => setAttended(p.id, !p.attended)}>
+                <Button size="sm" disabled={saving[p.id]} onClick={() => setAttended(p.id, !p.attended)}>
                   {p.attended ? "Undo" : "Check In"}
                 </Button>
                 {saveErrors[p.id] && (
