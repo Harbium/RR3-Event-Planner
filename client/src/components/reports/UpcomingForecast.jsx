@@ -7,6 +7,7 @@ import { axisTick, color, gridStroke, tooltipStyle } from './chartTheme'
 import { getUpcomingForecast } from '../../api/reports.js'
 import { useFetch } from '../../hooks/useFetch.js'
 import { formatDateTime } from '../../lib/format.js'
+import ChartWithTable from './ChartWithTable'
 
 // What to tell the organiser about an event's menu.
 function menuStatus(event, forecast) {
@@ -26,6 +27,22 @@ export default function UpcomingForecast({ limit = 10 }) {
 
   const selected = data.items.find((i) => i.event.id === selectedId) ?? data.items[0]
   const { event, forecast } = selected
+
+  // Table data for meals chart
+  const mealsColumns = ['Meal', 'Expected to book', 'Expected to eat', ...(event.menuPlanned ? ['Portions prepared'] : [])]
+  const mealsRows = forecast.meals.map(m => [
+    m.name,
+    m.expectedChosen ?? '-',
+    m.expectedEaten ?? '-',
+    ...(event.menuPlanned ? [m.stock ?? '-'] : [])
+  ])
+
+  // Table data for dietary chart
+  const dietaryColumns = ['Requirement', 'Expected people']
+  const dietaryRows = forecast.dietary.map(d => [
+    d.name,
+    d.expectedRegistered ?? '-'
+  ])
 
   return (
     <>
@@ -73,43 +90,55 @@ export default function UpcomingForecast({ limit = 10 }) {
         </CardContent>
       </Card>
 
-      <ChartCard
+      <ChartWithTable
         title={`Meals: ${event.name}`}
-        description={`${formatDateTime(event.start)} · ${event.location.name}${event.menuPlanned ? '' : ' · no menu yet, showing all meals'}`}
-        summary="Expected number of people choosing each meal compared with the portions prepared"
-        height={300}
+        columns={mealsColumns}
+        rows={mealsRows}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={forecast.meals} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-            <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="name" tick={axisTick} interval={0} />
-            <YAxis tick={axisTick} width={40} allowDecimals={false} />
-            <Tooltip {...tooltipStyle} />
-            <Legend />
-            <Bar dataKey="expectedChosen" name="Expected to book" fill={color(0)} />
-            <Bar dataKey="expectedEaten" name="Expected to eat" fill={color(2)} />
-            {event.menuPlanned && <Bar dataKey="stock" name="Portions prepared" fill={color(1)} />}
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+        <ChartCard
+          title={`Meals: ${event.name}`}
+          description={`${formatDateTime(event.start)} · ${event.location.name}${event.menuPlanned ? '' : ' · no menu yet, showing all meals'}`}
+          summary="Expected number of people choosing each meal compared with the portions prepared"
+          height={300}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={forecast.meals} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+              <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="name" tick={axisTick} interval={0} />
+              <YAxis tick={axisTick} width={40} allowDecimals={false} />
+              <Tooltip {...tooltipStyle} />
+              <Legend />
+              <Bar dataKey="expectedChosen" name="Expected to book" fill={color(0)} />
+              <Bar dataKey="expectedEaten" name="Expected to eat" fill={color(2)} />
+              {event.menuPlanned && <Bar dataKey="stock" name="Portions prepared" fill={color(1)} />}
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </ChartWithTable>
 
-      <ChartCard
+      <ChartWithTable
         title={`Dietary needs: ${event.name}`}
-        description="Expected number of registered people with each requirement"
-        summary="Expected number of people for each dietary requirement"
-        height={Math.max(260, forecast.dietary.length * 36)}
-        empty={forecast.dietary.length === 0}
+        columns={dietaryColumns}
+        rows={dietaryRows}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={forecast.dietary} layout="vertical" margin={{ top: 8, right: 24, bottom: 0, left: 8 }}>
-            <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" horizontal={false} />
-            <XAxis type="number" tick={axisTick} allowDecimals={false} />
-            <YAxis type="category" dataKey="name" tick={axisTick} width={110} />
-            <Tooltip {...tooltipStyle} />
-            <Bar dataKey="expectedRegistered" name="Expected people" fill={color(3)} />
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartCard>
+        <ChartCard
+          title={`Dietary needs: ${event.name}`}
+          description="Expected number of registered people with each requirement"
+          summary="Expected number of people for each dietary requirement"
+          height={Math.max(260, forecast.dietary.length * 36)}
+          empty={forecast.dietary.length === 0}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={forecast.dietary} layout="vertical" margin={{ top: 8, right: 24, bottom: 0, left: 8 }}>
+              <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" tick={axisTick} allowDecimals={false} />
+              <YAxis type="category" dataKey="name" tick={axisTick} width={110} />
+              <Tooltip {...tooltipStyle} />
+              <Bar dataKey="expectedRegistered" name="Expected people" fill={color(3)} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </ChartWithTable>
     </>
   )
 }

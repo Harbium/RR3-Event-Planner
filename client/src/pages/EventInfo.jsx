@@ -2,6 +2,7 @@ import { useParams } from 'react-router'
 import { useCheckIn } from '../hooks/useCheckIn.js'
 import EventCard from '../components/EventCard.jsx'
 import CheckIn from '../components/CheckIn.jsx'
+import WalkInForm from '../components/WalkInForm.jsx'
 
 export default function EventInformation() {
   const { id } = useParams()
@@ -19,6 +20,7 @@ export default function EventInformation() {
     <>
       <EventCard event = {event} />
       <CheckIn checkIn = {checkIn} />
+      <WalkInForm eventId={id} addWalkIn={checkIn.addWalkIn} />
       </>
   )
 }

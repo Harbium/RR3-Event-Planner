@@ -2,6 +2,7 @@ import ReportsSummary from '../components/reports/ReportsSummary.jsx'
 import EventsList from '../components/EventsList.jsx'
 import { fetchEvents } from '../api/events.js'
 import { useFetch } from '../hooks/useFetch.js'
+import { Link } from 'react-router'
 
 const NEXT_EVENTS = 5
 
@@ -16,6 +17,8 @@ export default function Dashboard() {
   return (
     <main className="mx-auto flex max-w-5xl flex-col gap-8 p-4">
       <h1>Dashboard</h1>
+
+      
 
       <ReportsSummary />
 

@@ -32,7 +32,17 @@ export default function ReportsSummary() {
     <section aria-labelledby="reports-heading" className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-2">
         <h2 id="reports-heading">Reports</h2>
-        <Button variant="outline" nativeButton={false} render={<Link to="/reports" />}>All reports</Button>
+          <div className="flex gap-2">
+            <Button variant="outline" nativeButton={false} render={<Link to="/events" />}>
+                 All Events
+            </Button>
+            <Button variant="outline" nativeButton={false} render={<Link to="/volunteers" />}>
+              Volunteers
+            </Button>
+            <Button variant="outline" nativeButton={false} render={<Link to="/reports" />}>
+              All reports
+            </Button>
+          </div>
       </div>
 
       {loading && <p>Loading...</p>}
