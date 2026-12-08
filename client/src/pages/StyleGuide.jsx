@@ -1,3 +1,4 @@
+import WalkInForm from "@/components/WalkInForm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -9,6 +10,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose,
 } from "@/components/ui/dialog"
+import { StatusMessage } from "@/components/ui/status-message"
 
 // page to check our components match the design spec - open /style-guide
 export default function StyleGuide() {
@@ -33,6 +35,18 @@ export default function StyleGuide() {
           <Badge variant="warning">Check halal</Badge>
           <Badge variant="danger">Food short</Badge>
           <Badge variant="danger">Nut allergy</Badge>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2>Chart colours</h2>
+        <div className="flex flex-wrap gap-4">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+            <div key={n} className="flex items-center gap-2">
+              <span className="size-6 rounded" style={{ background: `var(--rpt-${n})` }} />
+              <span className="text-sm">--rpt-{n}</span>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -96,6 +110,23 @@ export default function StyleGuide() {
       </section>
 
       <section className="space-y-3">
+        <h2>Walk-in form</h2>
+        <WalkInForm
+          requirements={[
+            { id: 1, name: "Vegetarian" },
+            { id: 2, name: "Vegan" },
+            { id: 3, name: "Halal" },
+            { id: 4, name: "Nut allergy" },
+          ]}
+          menu={[
+            { id: 1, name: "Lentil stew", remaining: 12, satisfies: [1, 2, 3, 4] },
+            { id: 2, name: "Chicken curry", remaining: 4, satisfies: [3, 4] },
+            { id: 3, name: "Cheese pasta", remaining: 0, satisfies: [1, 4] },
+          ]}
+        />
+      </section>
+
+      <section className="space-y-3">
         <h2>Pop-up</h2>
         <Dialog>
           <DialogTrigger render={<Button variant="outline" />}>Open pop-up</DialogTrigger>
@@ -111,6 +142,25 @@ export default function StyleGuide() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+      </section>
+
+      <section className="max-w-xl space-y-3">
+        <h2>Status messages</h2>
+        <StatusMessage type="loading" title="Loading events..." />
+        <StatusMessage type="empty" title="No events yet">
+          Create an event and it will show here.
+        </StatusMessage>
+        <StatusMessage
+          type="error"
+          title="Couldn't load events"
+          action={<Button size="sm" variant="outline">Try again</Button>}
+        >
+          Check your internet connection and try again.
+        </StatusMessage>
+        <StatusMessage type="warning" title="No connection">
+          Showing the last update at 12:41. Changes may not be saved.
+        </StatusMessage>
+        <StatusMessage type="success" title="Event saved" />
       </section>
     </main>
   )

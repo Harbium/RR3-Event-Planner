@@ -3,9 +3,11 @@ import { useCheckIn } from '../hooks/useCheckIn.js'
 import { Button } from '../components/ui/button'
 import EventCard from '../components/EventCard.jsx'
 import CheckIn from '../components/CheckIn.jsx'
+import { useNavigate } from 'react-router'
 
 export default function EventInformation() {
   const { id } = useParams()
+  const navigate = useNavigate() // keep this above the early returns below
 
   // one hook for the whole page, so the event card and the check-in list share the same live data
   const checkIn = useCheckIn(id)
@@ -26,7 +28,7 @@ export default function EventInformation() {
     )
   }
 
-  // the card shows the live counts, so it moves when someone is ticked; everything else is the event as before
+  // the card shows the live counts, so it moves when someone is ticked. Everything else is the event as before
   const event = { ...checkIn.event, registered: checkIn.counts.registered, attended: checkIn.counts.attended }
 
   return (
@@ -34,6 +36,7 @@ export default function EventInformation() {
       {back}
       <h1 className="sr-only">{event.name}</h1>
       <EventCard event={event} />
+      <Button className="w-fit" onClick={() => navigate(`/events/${id}/edit`)}>Edit event</Button>
       <CheckIn checkIn={checkIn} />
     </main>
   )

@@ -54,3 +54,41 @@ export const searchAttendees = ({ search, eventId, limit = 10 }, options) => {
 
 // [{ id, name }] for dietary checkboxes
 export const getDietaryRequirements = (options) => api('/dietary-requirements', options)
+
+
+// Create and Edit events
+// Both resolve to {ok, event, warnings}. warnings list overlapping events at the same venue
+// advice for the organiser not an error 
+// body: { name, locationId, start, end, capacity, predicted, volunteersNeeded}
+// start / end are GMT, eg. "2026-12-10t16:45" (output of <input type = "datetime-local">)
+
+export const createEvent = (body) =>
+  api('/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+// body can hold any of the same fields; send only what changed 
+export const updateEvent = (id, body) =>
+  api(`/events/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  
+// starting figures for a new event, worked out from past events 
+// -> { basis: 'series'|'venue'|'none', basedOn, rough, capacity, predicted, volunteersNeeded, message}
+// Figures are null when basis is 'none'
+
+export const fetchSuggestions = ({ locationId, name, capacity }, options) => {
+  const params = new URLSearchParams({ locationId })
+  if (name) params.set('name', name)
+  if (capacity) params.set('capacity', capacity)
+  return api(`/events/suggestions?${params}`, options)
+}
+
+// active venues for the event form's dropdown : [{ id, name, street, city, postcode, active, ...}]
+
+export const fetchLocations = (options) => api('/locations', options)
+
