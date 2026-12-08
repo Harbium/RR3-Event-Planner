@@ -5,6 +5,8 @@ import EventInfomation from "./pages/EventInfo";
 import StyleGuide from "./pages/StyleGuide";
 import Volunteers from './pages/Volunteers'
 import AllEvents from './pages/AllEvents'
+import EventNew from "./pages/EventNew";
+import EventEdit from "./pages/EventEdit";
 
 // Loaded only when someone opens /reports, so the charting library is not part of the main bundle.
 const Reports = lazy(() => import("./components/Reports"));
@@ -15,6 +17,8 @@ export default function App() {
 		<Suspense fallback={<p>Loading...</p>}>
 			<Routes>
 				<Route path="/" element={<Dashboard />} />
+				<Route path="/events/new" element={<EventNew />} />
+				<Route path="/events/:id/edit" element={<EventEdit />} />
 				<Route path="/events/:id" element={<EventInfomation />} />
 				<Route path="/reports" element={<Reports />} />
 				<Route path="/style-guide" element={<StyleGuide />} />

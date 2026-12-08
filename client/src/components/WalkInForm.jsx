@@ -1,87 +1,133 @@
-import { useState } from 'react'
+import { useState } from "react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import {
+  Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose,
+} from "@/components/ui/dialog"
 
-/**
- * WalkInForm
- * Form for adding a walk-in guest to an event.
- *
- * @param {Object} props
- * @param {string|number} props.eventId - The ID of the event
- * @param {Function} props.addWalkIn - Function from useCheckIn that creates the walk-in
- */
-export default function WalkInForm({ eventId, addWalkIn }) {
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+// pop-up for adding someone who turns up without booking (R1.US4)
+// requirements: [{ id, name }]
+// menu: [{ id, name, remaining, satisfies: [requirementIds] }] - same shape the check-in api sends
+// onSave gets { name, dietary, mealId } - same shape POST /events/:id/walk-ins expects
+export default function WalkInForm({ requirements = [], menu = [], onSave }) {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState("")
+  const [dietary, setDietary] = useState([])
+  const [mealId, setMealId] = useState(null)
+  const [consent, setConsent] = useState(false)
+  const [saving, setSaving] = useState(false) // from the dev's version: disables the button while saving
+  const [error, setError] = useState(null) // from the dev's version: shows why a save failed
 
+  // a meal is ok if it covers everything they ticked and there's some left
+  const suits = (meal) => dietary.every((id) => meal.satisfies.includes(id))
+  const canPick = (meal) => suits(meal) && meal.remaining > 0
+  const anySuitable = menu.some(canPick)
+  const chosen = menu.find((m) => m.id === mealId)
 
-  /**
-   * Handles form submission.
-   * Builds the request body and calls addWalkIn.
-   * Dietary is sent as an array of requirement IDs.
-   */
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    const form = new FormData(e.target)
-    const body = {
-        name: form.get('name'),
-        dietary: form.get('dietary') ? [Number(form.get('dietary'))] : [],
-    }
+  function toggleDietary(id, checked) {
+    const next = checked ? [...dietary, id] : dietary.filter((d) => d !== id)
+    setDietary(next)
+    // if their meal doesn't suit them any more, clear it
+    if (chosen && !next.every((d) => chosen.satisfies.includes(d))) setMealId(null)
+  }
 
-    setLoading(true)  // Shows "Adding..." on the button and disables it
-    setError(null)  // Clears any previous error message
+  const nameOk = name.trim().length >= 2
+  const canSave = nameOk && consent && (mealId !== null || !anySuitable)
+
+  function reset() {
+    setName("")
+    setDietary([])
+    setMealId(null)
+    setConsent(false)
+    setError(null)
+  }
+
+  function handleOpenChange(next) {
+    setOpen(next)
+    if (!next) reset()
+  }
+
+  // the dialog closes when the walk-in is saved, and stays open with a message if it fails
+  async function save() {
+    setSaving(true)
+    setError(null)
     try {
-      await addWalkIn(body)  // Calls the API to actually create the walk-in guest
-      e.target.reset()          // Clears the form fields
-      alert(`Walk-in added: ${body.name}`)  // Shows a success popup
+      await onSave?.({ name: name.trim(), dietary, mealId })
+      handleOpenChange(false)
     } catch (err) {
-        // If the API call fails, show the error message in red
-      setError(err.message || 'Failed to add walk-in')
+      setError(err.message || "Could not add the walk-in. Try again.")
     } finally {
-      setLoading(false)  // Re-enables the button (runs whether success or fail)
+      setSaving(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ marginTop: '1.5rem', padding: '1rem', border: '1px solid #ccc', borderRadius: '8px' }}>
-      <h3>Add Walk-in Guest</h3>
-      {error && <p style={{ color: 'red' }}>{error}</p>}
-      <div>
-        <label>Name<br />
-          <input name="name" required style={{ padding: '0.4rem', width: '100%', maxWidth: '300px' }} />
-        </label>
-      </div>
-      <div style={{ marginTop: '0.5rem' }}>
-        <label>Dietary requirement<br />
-          <select name="dietary" style={{ padding: '0.4rem', width: '100%', maxWidth: '300px' }}>
-            <option value="">None</option>
-            <option value="1">Vegan</option>
-            <option value="5">Vegetarian</option>
-            <option value="6">Pescatarian</option>
-            <option value="7">Halal</option>
-            <option value="8">Kosher</option>
-            <option value="9">Gluten free</option>
-            <option value="10">Egg free</option>
-            <option value="12">Dairy free</option>
-            <option value="13">Peanut free</option>
-            <option value="15">Nut free</option>
-        </select>
-        </label>
-      </div>
-      <button
-        type="submit"
-        disabled={loading}
-        style={{
-          marginTop: '0.75rem',
-          backgroundColor: '#2563eb',
-          color: 'white',
-          border: 'none',
-          padding: '0.5rem 1rem',
-          borderRadius: '6px',
-          cursor: 'pointer',
-          fontWeight: '500'
-        }}
-      >
-        {loading ? 'Adding...' : 'Add Walk-in'}
-      </button>
-    </form>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger render={<Button />}>+ Add walk-in</DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add walk-in</DialogTitle>
+          <DialogDescription>For someone who didn't book. They'll be checked in straight away.</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-2">
+          <Label htmlFor="walkin-name">First name or nickname</Label>
+          <Input id="walkin-name" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+
+        <div className="space-y-2">
+          <Label>Any dietary needs or allergies?</Label>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {requirements.map((r) => (
+              <Label key={r.id} className="gap-2 font-normal">
+                <Checkbox checked={dietary.includes(r.id)} onCheckedChange={(c) => toggleDietary(r.id, c)} />
+                {r.name}
+              </Label>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Meal</Label>
+          <ToggleGroup
+            className="flex-wrap"
+            value={mealId === null ? [] : [String(mealId)]}
+            onValueChange={(v) => setMealId(v.length ? Number(v[0]) : null)}
+          >
+            {menu.map((m) => (
+              <ToggleGroupItem key={m.id} value={String(m.id)} disabled={!canPick(m)}>
+                {m.name} ({m.remaining > 0 ? `${m.remaining} left` : "none left"})
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {!anySuitable && (
+            <p role="alert" className="text-sm font-medium text-(--status-danger)">
+              No suitable meal left. Check with the kitchen before checking them in.
+            </p>
+          )}
+        </div>
+
+        <Label className="items-start gap-2 font-normal">
+          <Checkbox checked={consent} onCheckedChange={setConsent} />
+          They're happy for us to save their name and dietary needs for today's event.
+        </Label>
+
+        {error && (
+          <p role="alert" className="text-sm font-medium text-(--status-danger)">
+            {error}
+          </p>
+        )}
+
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <Button disabled={!canSave || saving} onClick={save}>
+            {saving ? "Adding..." : "Add and check in"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

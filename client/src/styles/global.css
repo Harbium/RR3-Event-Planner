@@ -14,12 +14,13 @@
     font-weight: 600;
   }
 
-  a {
+  /* normal links only - links that look like buttons keep the button style */
+  a:not([data-slot="button"]) {
     color: var(--primary);
     text-decoration: underline;
   }
 
-  a:hover {
+  a:not([data-slot="button"]):hover {
     color: var(--primary-hover);
   }
 
