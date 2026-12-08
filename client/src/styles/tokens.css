@@ -53,4 +53,14 @@
   /* corners and shadow */
   --radius: 0.5rem;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.06);
+
+  /* chart colours - easy to tell apart, even for colour blind people */
+  --rpt-1: #2563eb; /* blue */
+  --rpt-2: #c2410c; /* orange */
+  --rpt-3: #0f766e; /* teal */
+  --rpt-4: #be185d; /* pink */
+  --rpt-5: #4d7c0f; /* olive green */
+  --rpt-6: #475569; /* slate grey */
+  --rpt-7: #a16207; /* dark yellow */
+  --rpt-8: #7c3aed; /* purple */
 }
