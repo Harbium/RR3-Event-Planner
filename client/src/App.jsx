@@ -3,6 +3,8 @@ import { Route, Routes } from "react-router";
 import Dashboard from "./pages/Dashboard";
 import EventInfomation from "./pages/EventInfo";
 import StyleGuide from "./pages/StyleGuide";
+import Volunteers from './pages/Volunteers'
+import AllEvents from './pages/AllEvents'
 import EventNew from "./pages/EventNew";
 import EventEdit from "./pages/EventEdit";
 
@@ -19,7 +21,9 @@ export default function App() {
 				<Route path="/events/:id/edit" element={<EventEdit />} />
 				<Route path="/events/:id" element={<EventInfomation />} />
 				<Route path="/reports" element={<Reports />} />
-				   <Route path="/style-guide" element={<StyleGuide />} />
+				<Route path="/style-guide" element={<StyleGuide />} />
+				<Route path="/volunteers" element={<Volunteers />} />
+				<Route path="/events" element={<AllEvents />} />
 			</Routes>
 		</Suspense>
 	)

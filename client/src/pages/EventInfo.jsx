@@ -1,9 +1,9 @@
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useNavigate } from 'react-router'
 import { useCheckIn } from '../hooks/useCheckIn.js'
 import { Button } from '../components/ui/button'
 import EventCard from '../components/EventCard.jsx'
 import CheckIn from '../components/CheckIn.jsx'
-import { useNavigate } from 'react-router'
+import WalkInForm from '../components/WalkInForm.jsx'
 
 export default function EventInformation() {
   const { id } = useParams()
@@ -36,7 +36,10 @@ export default function EventInformation() {
       {back}
       <h1 className="sr-only">{event.name}</h1>
       <EventCard event={event} />
-      <Button className="w-fit" onClick={() => navigate(`/events/${id}/edit`)}>Edit event</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={() => navigate(`/events/${id}/edit`)}>Edit event</Button>
+        <WalkInForm requirements={checkIn.requirements} menu={checkIn.menu} onSave={checkIn.addWalkIn} />
+      </div>
       <CheckIn checkIn={checkIn} />
     </main>
   )

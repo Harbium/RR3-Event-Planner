@@ -12,11 +12,14 @@ import {
 // requirements: [{ id, name }]
 // menu: [{ id, name, remaining, satisfies: [requirementIds] }] - same shape the check-in api sends
 // onSave gets { name, dietary, mealId } - same shape POST /events/:id/walk-ins expects
-export default function WalkInForm({ requirements, menu, onSave }) {
+export default function WalkInForm({ requirements = [], menu = [], onSave }) {
+  const [open, setOpen] = useState(false)
   const [name, setName] = useState("")
   const [dietary, setDietary] = useState([])
   const [mealId, setMealId] = useState(null)
   const [consent, setConsent] = useState(false)
+  const [saving, setSaving] = useState(false) // from the dev's version: disables the button while saving
+  const [error, setError] = useState(null) // from the dev's version: shows why a save failed
 
   // a meal is ok if it covers everything they ticked and there's some left
   const suits = (meal) => dietary.every((id) => meal.satisfies.includes(id))
@@ -39,10 +42,30 @@ export default function WalkInForm({ requirements, menu, onSave }) {
     setDietary([])
     setMealId(null)
     setConsent(false)
+    setError(null)
+  }
+
+  function handleOpenChange(next) {
+    setOpen(next)
+    if (!next) reset()
+  }
+
+  // the dialog closes when the walk-in is saved, and stays open with a message if it fails
+  async function save() {
+    setSaving(true)
+    setError(null)
+    try {
+      await onSave?.({ name: name.trim(), dietary, mealId })
+      handleOpenChange(false)
+    } catch (err) {
+      setError(err.message || "Could not add the walk-in. Try again.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <Dialog onOpenChange={(open) => !open && reset()}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={<Button />}>+ Add walk-in</DialogTrigger>
       <DialogContent>
         <DialogHeader>
@@ -92,10 +115,16 @@ export default function WalkInForm({ requirements, menu, onSave }) {
           They're happy for us to save their name and dietary needs for today's event.
         </Label>
 
+        {error && (
+          <p role="alert" className="text-sm font-medium text-(--status-danger)">
+            {error}
+          </p>
+        )}
+
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-          <Button disabled={!canSave} onClick={() => onSave?.({ name: name.trim(), dietary, mealId })}>
-            Add and check in
+          <Button disabled={!canSave || saving} onClick={save}>
+            {saving ? "Adding..." : "Add and check in"}
           </Button>
         </DialogFooter>
       </DialogContent>
