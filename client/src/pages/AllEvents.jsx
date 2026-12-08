@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
+import { fetchEvents } from '../api/events.js'
 
 const PAGE_SIZE = 20
 
@@ -14,6 +15,7 @@ export default function AllEvents() {
   const [offset, setOffset] = useState(0)
   const [loading, setLoading] = useState(true)
   const [hasMore, setHasMore] = useState(true)
+  const [error, setError] = useState(null)
 
   /** Current page number (1-based) */
   const page = Math.floor(offset / PAGE_SIZE) + 1
@@ -26,14 +28,15 @@ export default function AllEvents() {
   useEffect(() => {
     async function load() {
       setLoading(true)
+      setError(null)
       try {
-        const res = await fetch(`/api/events?limit=${PAGE_SIZE}&offset=${offset}`)
-        const data = await res.json()
+        const data = await fetchEvents({ limit: PAGE_SIZE, offset })
         const items = data.items || data || []
         setEvents(items)
         setHasMore(items.length === PAGE_SIZE)
       } catch (err) {
         console.error(err)
+        setError(err.message || 'Could not load events')
       } finally {
         setLoading(false)
       }
@@ -46,11 +49,13 @@ export default function AllEvents() {
       <h1>All Events</h1>
 
       {loading && <p>Loading...</p>}
+      {error && <p role="alert">{error}</p>}
 
       <ul style={{ listStyle: 'none', padding: 0 }}>
         {events.map(event => {
-          const date = event.event_start_datetime
-            ? new Date(event.event_start_datetime).toLocaleDateString('en-GB', {
+          const start = event.start || event.event_start_datetime
+          const date = start
+            ? new Date(start).toLocaleDateString('en-GB', {
                 weekday: 'short',
                 day: 'numeric',
                 month: 'short',

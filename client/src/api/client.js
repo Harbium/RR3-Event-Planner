@@ -4,9 +4,11 @@ export async function api(path, options = {}) {
   const res = await fetch(`${API_URL}/api${path}`, options)
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
+    const err = await res.json().catch(() => ({}))
     throw new Error(err.error || `Request failed (${res.status})`)
   }
 
-  return res.json()
+  // a delete can come back with no body, so only read JSON when there is some
+  const text = await res.text()
+  return text ? JSON.parse(text) : null
 }
