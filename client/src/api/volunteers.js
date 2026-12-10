@@ -4,7 +4,7 @@ const json = { 'Content-Type': 'application/json' }
 
 // Volunteers and their roles
 export const getVolunteers = (options) => api('/volunteers', options)
-export const getVolunteerRoles = (options) => api('/volunteer-roles', options)
+export const getVolunteerRoles = (options) => api('/volunteers/roles', options)
 
 export const createVolunteer = (volunteer) =>
   api('/volunteers', { method: 'POST', headers: json, body: JSON.stringify(volunteer) })
