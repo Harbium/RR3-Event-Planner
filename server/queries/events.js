@@ -59,7 +59,7 @@ export async function getEventAttendees(eventId) {
 }
 
 // One registered person (same shape as above), or null.
-export async function getEventAttendee(eventId, attendeeId) {
+async function getEventAttendee(eventId, attendeeId) {
   const { data, error } = await supabase
     .from('event_attendees')
     .select(ATTENDEE_SELECT)
@@ -166,8 +166,6 @@ export async function addWalkIn(eventId, { name, attendeeId, mealId, requirement
   };
 }
 
-// Finished events feed the reports, so they are read-only. Flip this if that is ever wanted.
-const FINISHED_EVENTS_EDITABLE = false;
 const MAX_EVENT_HOURS = 24;
 
 async function getEventRow(id) {
@@ -247,7 +245,8 @@ export async function createEvent(input) {
 export async function updateEvent(id, fields) {
   const row = await getEventRow(id);
   if (!row) return null;
-  if (!FINISHED_EVENTS_EDITABLE && Date.parse(row.event_end_datetime) < Date.now()) {
+  // Finished events feed the reports, so they are read-only.
+  if (Date.parse(row.event_end_datetime) < Date.now()) {
     throw new HttpError(409, 'This event has finished, so it cannot be edited.');
   }
 
@@ -289,27 +288,15 @@ export async function updateEvent(id, fields) {
   return { event: await getEvent(id), warnings };
 }
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const joinList = (items) => (items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0]);
-
-// Delete an event, but only while nothing is attached to it. Gives back null if it does not exist.
+// Delete an event that has nothing attached to it. Gives back null if it does not exist.
 export async function removeEvent(id) {
   if (!(await getEventRow(id))) return null;
 
-  const count = async (table) => {
-    const { count: n, error } = await supabase.from(table).select('*', { count: 'exact', head: true }).eq('event_id', id);
-    if (error) throw error;
-    return n;
-  };
-  const [registrations, volunteers, meals] = await Promise.all([count('event_attendees'), count('event_volunteers'), count('event_meals')]);
-  const parts = [];
-  if (registrations) parts.push(plural(registrations, 'registration'));
-  if (volunteers) parts.push(plural(volunteers, 'volunteer'));
-  if (meals) parts.push('a menu');
-  if (parts.length) throw new HttpError(409, `This event cannot be deleted because it has ${joinList(parts)}.`);
-
   const { error } = await supabase.from('events').delete().eq('event_id', id);
-  if (error?.code === '23503') throw new HttpError(409, 'This event cannot be deleted because something was just added to it.');
+  // 23503: registrations, volunteers or a menu still point at this event, so the database refuses
+  if (error?.code === '23503') {
+    throw new HttpError(409, 'This event cannot be deleted because it has registrations, volunteers or a menu.');
+  }
   if (error) throw error;
   return true;
 }
@@ -349,6 +336,7 @@ export async function suggestEventFigures({ locationId, name, capacity }) {
   }
 
   const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const lastN = rows.length === 1 ? 'event' : `${rows.length} events`;
   const suggestedCapacity = rows[0].capacity; // the most recent event's
   const cap = capacity ?? suggestedCapacity;
   return {
@@ -360,7 +348,7 @@ export async function suggestEventFigures({ locationId, name, capacity }) {
     volunteersNeeded: Math.round(mean(rows.map((r) => r.volunteers_needed))),
     message:
       basis === 'series'
-        ? `Based on the last ${plural(rows.length, 'event')} called "${name}" at this venue.`
-        : `${name ? `No events called "${name}" here yet, so this is` : 'This is'} based on the last ${plural(rows.length, 'event')} at this venue.`,
+        ? `Based on the last ${lastN} called "${name}" at this venue.`
+        : `${name ? `No events called "${name}" here yet, so this is` : 'This is'} based on the last ${lastN} at this venue.`,
   };
 }

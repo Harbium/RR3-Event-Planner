@@ -16,8 +16,6 @@ export const fetchEvents = ({ when = 'upcoming', limit = 20, offset = 0, locatio
 
 export const fetchEvent = (id, options) => api(`/events/${id}`, options)
 
-export const getAttendees = (eventId, options) => api(`/events/${eventId}/attendees`, options)
-
 // Check an attendee in (true) or out (false)
 export const setAttendance = (eventId, attendeeId, attended) =>
   api(`/events/${eventId}/attendees/${attendeeId}`, {
@@ -52,8 +50,6 @@ export const searchAttendees = ({ search, eventId, limit = 10 }, options) => {
   return api(`/attendees?${params}`, options)
 }
 
-// [{ id, name }] for dietary checkboxes
-export const getDietaryRequirements = (options) => api('/dietary-requirements', options)
 
 
 // Create and Edit events

@@ -102,7 +102,7 @@ function cleanText(value, label, min, max) {
 }
 
 // 'ne1 6qf' -> 'NE1 6QF'. Only checks the shape of a UK postcode, not that it exists.
-export function normalisePostcode(value) {
+function normalisePostcode(value) {
   const compact = String(value ?? '').toUpperCase().replace(/\s+/g, '');
   if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(compact)) throw bad('Enter a UK postcode, for example NE1 6QF');
   return `${compact.slice(0, -3)} ${compact.slice(-3)}`;
