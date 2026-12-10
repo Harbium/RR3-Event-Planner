@@ -1,5 +1,7 @@
 import { Link, useParams, useNavigate } from 'react-router'
 import { useCheckIn } from '../hooks/useCheckIn.js'
+import { useFetch } from '../hooks/useFetch.js'
+import { getDietaryRequirements } from '../api/events.js'
 import { Button } from '../components/ui/button'
 import EventCard from '../components/EventCard.jsx'
 import CheckIn from '../components/CheckIn.jsx'
@@ -11,6 +13,7 @@ export default function EventInformation() {
 
   // one hook for the whole page, so the event card and the check-in list share the same live data
   const checkIn = useCheckIn(id)
+  const dietary = useFetch(getDietaryRequirements, []) // the walk-in form's checkboxes
 
   const back = (
     <Button variant="outline" className="w-fit" nativeButton={false} render={<Link to="/" />}>
@@ -38,7 +41,7 @@ export default function EventInformation() {
       <EventCard event={event} />
       <div className="flex flex-wrap gap-2">
         <Button onClick={() => navigate(`/events/${id}/edit`)}>Edit event</Button>
-        <WalkInForm requirements={checkIn.requirements} menu={checkIn.menu} onSave={checkIn.addWalkIn} />
+        <WalkInForm requirements={dietary.data ?? []} menu={checkIn.menu} onSave={checkIn.addWalkIn} />
       </div>
       <CheckIn checkIn={checkIn} />
     </main>

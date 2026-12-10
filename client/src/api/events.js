@@ -42,13 +42,8 @@ export const addWalkIn = (eventId, body) =>
     body: JSON.stringify(body),
   })
 
-// Find existing people by name (2+ characters). With eventId, results say registeredForEvent.
-// -> [{ id, name, dietary: [name], dietaryIds: [id], registeredForEvent }]
-export const searchAttendees = ({ search, eventId, limit = 10 }, options) => {
-  const params = new URLSearchParams({ search, limit })
-  if (eventId) params.set('eventId', eventId)
-  return api(`/attendees?${params}`, options)
-}
+// [{ id, name }] for the walk-in form's dietary checkboxes
+export const getDietaryRequirements = (options) => api('/dietary-requirements', options)
 
 
 

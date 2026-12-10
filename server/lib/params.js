@@ -101,37 +101,6 @@ function cleanText(value, label, min, max) {
   return s;
 }
 
-// 'ne1 6qf' -> 'NE1 6QF'. Only checks the shape of a UK postcode, not that it exists.
-function normalisePostcode(value) {
-  const compact = String(value ?? '').toUpperCase().replace(/\s+/g, '');
-  if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(compact)) throw bad('Enter a UK postcode, for example NE1 6QF');
-  return `${compact.slice(0, -3)} ${compact.slice(-3)}`;
-}
-
-// POST /api/locations needs name, street, city and postcode. PATCH takes any of them, plus active.
-export function parseVenueInput(body, { partial = false } = {}) {
-  const b = body ?? {};
-  const out = {};
-  for (const [key, label, min, max] of [['name', 'Venue name', 2, 100], ['street', 'Street', 2, 120], ['city', 'City', 2, 80]]) {
-    if (b[key] === undefined) {
-      if (!partial) throw bad(`${label} is required`);
-      continue;
-    }
-    out[key] = cleanText(b[key], label, min, max);
-  }
-  if (b.postcode === undefined) {
-    if (!partial) throw bad('Postcode is required');
-  } else {
-    out.postcode = normalisePostcode(b.postcode);
-  }
-  if (partial && b.active !== undefined) {
-    if (typeof b.active !== 'boolean') throw bad('active must be true or false');
-    out.active = b.active;
-  }
-  if (partial && Object.keys(out).length === 0) throw bad('Send at least one thing to change');
-  return out;
-}
-
 // ?status=active|retired|all  (default given by the caller)
 export function parseStatus(query, fallback = 'active') {
   return oneOf(text(query, 'status') ?? fallback, ['active', 'retired', 'all'], 'status');

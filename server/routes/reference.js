@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { listDietaryRequirements } from '../queries/attendees.js';
+import { listDietaryRequirements } from '../queries/reference.js';
 
 const router = Router();
 

@@ -288,19 +288,6 @@ export async function updateEvent(id, fields) {
   return { event: await getEvent(id), warnings };
 }
 
-// Delete an event that has nothing attached to it. Gives back null if it does not exist.
-export async function removeEvent(id) {
-  if (!(await getEventRow(id))) return null;
-
-  const { error } = await supabase.from('events').delete().eq('event_id', id);
-  // 23503: registrations, volunteers or a menu still point at this event, so the database refuses
-  if (error?.code === '23503') {
-    throw new HttpError(409, 'This event cannot be deleted because it has registrations, volunteers or a menu.');
-  }
-  if (error) throw error;
-  return true;
-}
-
 // Past events at a venue that people actually came to, newest first. Pass a name to get just that series.
 async function pastEventsAt(locationId, limit, name = null) {
   let q = supabase
