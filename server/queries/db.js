@@ -17,5 +17,3 @@ export async function fetchAll(view, columns = '*', { orderBy = [], dateColumn, 
   }
 }
 
-// Escape the characters that mean something in a LIKE pattern, so a search for "50%" finds "50%" and not everything.
-export const escapeLike = (s) => s.replace(/[\\%_]/g, (c) => `\\${c}`);

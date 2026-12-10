@@ -1,108 +1,72 @@
-import { Link } from 'react-router';
-import { Button } from './ui/button';
-import { Card, CardTitle, CardDescription, CardHeader } from './ui/card';
-import AttendanceTrendChart from './reports/AttendanceTrendChart';
-import RatesTrendChart from './reports/RatesTrendChart';
-import VenueComparisonChart from './reports/VenueComparisonChart';
-import ForecastAccuracyChart from './reports/ForecastAccuracyChart';
-import ForecastBiasChart from './reports/ForecastBiasChart';
-import MealDemandChart from './reports/MealDemandChart';
-import MealWasteChart from './reports/MealWasteChart';
-import DietaryTrendChart from './reports/DietaryTrendChart';
-import DietaryByVenueChart from './reports/DietaryByVenueChart';
-import VolunteerCoverageChart from './reports/VolunteerCoverageChart';
-import UpcomingForecast from './reports/UpcomingForecast';
-import { getReportOverview } from '../api/reports.js';
-import { useFetch } from '../hooks/useFetch.js';
-import { percent } from '../lib/format.js';
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { Button } from './ui/button'
+import { getReportSummary, getNextEvents } from '../api/reports.js'
+import { useFetch } from '../hooks/useFetch.js'
+import HeadlineNumbers from './reports/HeadlineNumbers'
+import NextEventsChart from './reports/NextEventsChart'
+import FoodTrendChart from './reports/FoodTrendChart'
+import WasteByMealChart from './reports/WasteByMealChart'
+import AttendanceTrendChart from './reports/AttendanceTrendChart'
+import DietaryNeedsChart from './reports/DietaryNeedsChart'
 
-// A plain assembly of the report components, so there is one page to see them all.
-// Each chart fetches its own data, so any of them can be used on any page on its own.
-// Layout: headline numbers at the top (same as the dashboard), then each topic as a section.
-// Charts sit two side by side on big screens and stack on phones and tablets.
+const RANGES = [
+  { value: '1m', label: 'Last month' },
+  { value: '6m', label: '6 months' },
+  { value: '12m', label: '12 months' },
+  { value: 'all', label: 'All time' },
+]
+
+// The reports page: what the next events need, then how finished events went over the chosen range.
 export default function Reports() {
-    const { data, loading, error } = useFetch(getReportOverview);
+  const [range, setRange] = useState('12m')
+  const summary = useFetch((opts) => getReportSummary(range, opts), [range])
+  const next = useFetch((opts) => getNextEvents(8, opts), [])
+  const s = summary.data
+  const state = { loading: summary.loading, error: summary.error }
 
-    const s = data?.summary;
-    const stats = s && [
-        { label: 'Events held', value: s.pastEvents },
-        { label: 'Upcoming events', value: s.upcomingEvents },
-        { label: 'Show rate', value: percent(s.pastAttended, s.pastRegistered) },
-        { label: 'Volunteer slots filled', value: percent(s.pastVolunteersBooked, s.pastVolunteersNeeded) },
-    ];
+  return (
+    <main className="mx-auto flex max-w-6xl flex-col gap-8 p-4">
+      <div className="flex flex-col gap-3">
+        <Button variant="outline" className="w-fit" nativeButton={false} render={<Link to="/" />}>
+          ← Back to events
+        </Button>
+        <h1>Reports</h1>
+      </div>
 
-    return (
-        <main className="mx-auto flex max-w-6xl flex-col gap-8 p-4">
-            <div className="flex flex-col gap-3">
-                <Button variant="outline" className="w-fit" nativeButton={false} render={<Link to="/" />}>
-                    ← Back to events
-                </Button>
-                <h1>Reports</h1>
-            </div>
+      <section className="flex flex-col gap-4">
+        <h2>Coming up</h2>
+        <NextEventsChart rows={next.data?.items} loading={next.loading} error={next.error} />
+      </section>
 
-            {loading && <p className="text-muted-foreground">Loading...</p>}
-            {error && <p role="alert">Could not load reports: {error}</p>}
+      <section aria-labelledby="past-heading" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="past-heading">How events went</h2>
+          <div role="group" aria-label="Date range" className="flex flex-wrap gap-2">
+            {RANGES.map((r) => (
+              <Button
+                key={r.value}
+                size="sm"
+                variant={range === r.value ? 'default' : 'outline'}
+                aria-pressed={range === r.value}
+                onClick={() => setRange(r.value)}
+              >
+                {r.label}
+              </Button>
+            ))}
+          </div>
+        </div>
 
-            {stats && (
-                <section aria-label="Overview" className="flex flex-col gap-2">
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                        {stats.map((stat) => (
-                            <Card key={stat.label}>
-                                <CardHeader>
-                                    <CardDescription>{stat.label}</CardDescription>
-                                    <CardTitle style={{ fontSize: 'var(--text-stat)' }}>{stat.value}</CardTitle>
-                                </CardHeader>
-                            </Card>
-                        ))}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                        {s.totalEvents} events in total. {s.pastAttended} of {s.pastRegistered} registered people attended.
-                    </p>
-                </section>
-            )}
+        {summary.error && <p role="alert">Could not load the reports: {summary.error}</p>}
+        {s && <HeadlineNumbers headline={s.headline} />}
 
-            <section className="flex flex-col gap-4">
-                <h2>Coming up</h2>
-                <UpcomingForecast />
-            </section>
-
-            <section className="flex flex-col gap-4">
-                <h2>Attendance</h2>
-                <AttendanceTrendChart />
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <RatesTrendChart />
-                    <VenueComparisonChart />
-                </div>
-            </section>
-
-            <section className="flex flex-col gap-4">
-                <h2>Forecasting</h2>
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <ForecastAccuracyChart />
-                    <ForecastBiasChart />
-                </div>
-            </section>
-
-            <section className="flex flex-col gap-4">
-                <h2>Meals</h2>
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <MealDemandChart />
-                    <MealWasteChart />
-                </div>
-            </section>
-
-            <section className="flex flex-col gap-4">
-                <h2>Dietary requirements</h2>
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <DietaryTrendChart />
-                    <DietaryByVenueChart />
-                </div>
-            </section>
-
-            <section className="flex flex-col gap-4">
-                <h2>Volunteers</h2>
-                <VolunteerCoverageChart />
-            </section>
-        </main>
-    );
+        <div className="grid gap-4 lg:grid-cols-2">
+          <FoodTrendChart rows={s?.overTime} by={s?.by} {...state} />
+          <WasteByMealChart rows={s?.byMeal} {...state} />
+          <AttendanceTrendChart rows={s?.overTime} by={s?.by} {...state} />
+          <DietaryNeedsChart rows={s?.dietary} {...state} />
+        </div>
+      </section>
+    </main>
+  )
 }

@@ -20,7 +20,7 @@ export default function CheckIn({ checkIn }) {
   const term = search.trim().toLowerCase();
   const visible = term ? attendees.filter((p) => p.name.toLowerCase().includes(term)) : attendees;
 
-  const clock = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const clock = (d) => new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 
   return (
     <Card>
@@ -44,11 +44,11 @@ export default function CheckIn({ checkIn }) {
 
         {connectionLost ? (
           <p role="alert" className="rounded-md bg-(--status-warning-bg) px-3 py-2 text-(--status-warning)">
-            ⚠ No connection. Showing the last update at {lastUpdated?.toLocaleTimeString("en-GB")}. Changes may not be saved.
+            ⚠ No connection. Showing the last update at {lastUpdated?.toLocaleTimeString("en-GB", { timeZone: "Europe/London" })}. Changes may not be saved.
           </p>
         ) : (
           lastUpdated && (
-            <p className="text-sm text-muted-foreground">Last updated at {lastUpdated.toLocaleTimeString("en-GB")}</p>
+            <p className="text-sm text-muted-foreground">Last updated at {lastUpdated.toLocaleTimeString("en-GB", { timeZone: "Europe/London" })}</p>
           )
         )}
 

@@ -9,7 +9,6 @@ const without = (obj, key) => {
 
 /**
  * Live data and actions for a check-in screen. Build the screen; this hook does the hard part.
- * Full guide: docs/CHECKIN.md
  *
  *   const { event, menu, attendees, counts, setAttended, addWalkIn, ... } = useCheckIn(eventId)
  *

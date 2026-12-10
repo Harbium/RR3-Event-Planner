@@ -18,6 +18,5 @@ begin
 end $$;
 
 -- The reporting views are security_invoker (they respect RLS), but take the grants away too.
-revoke all on public.event_summary, public.event_meal_summary, public.event_dietary_demand,
-              public.report_overview, public.report_by_location, public.report_dietary_summary
+revoke all on public.event_summary, public.event_meal_summary, public.event_dietary_demand
   from anon, authenticated;

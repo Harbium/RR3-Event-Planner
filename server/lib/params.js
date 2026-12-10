@@ -30,13 +30,9 @@ function parseDay(value, name) {
   return d;
 }
 
-// ?from=YYYY-MM-DD&to=YYYY-MM-DD for the report endpoints. Checked, then handed back as the same strings.
-export function parseDateRange(query) {
-  const from = text(query, 'from');
-  const to = text(query, 'to');
-  if (from) parseDay(from, 'from');
-  if (to) parseDay(to, 'to');
-  return { from, to };
+// ?range=1m|6m|12m|all for the reports (the last 12 months by default)
+export function parseRange(query) {
+  return oneOf(text(query, 'range') ?? '12m', ['1m', '6m', '12m', 'all'], 'range');
 }
 
 export function parsePaging(query, { defaultLimit = 20, maxLimit = 100 } = {}) {
@@ -49,7 +45,7 @@ export function parsePaging(query, { defaultLimit = 20, maxLimit = 100 } = {}) {
   return { limit, offset };
 }
 
-// Filters shared by GET /api/events and GET /api/reports/events: when, from, to (inclusive), location, limit, offset.
+// Filters for GET /api/events: when, from, to (inclusive), location, limit, offset.
 export function parseEventFilters(query, { defaultWhen = 'upcoming', defaultLimit = 20, maxLimit = 100 } = {}) {
   const when = oneOf(text(query, 'when') ?? defaultWhen, ['upcoming', 'past', 'all'], 'when');
   const from = text(query, 'from');
@@ -99,37 +95,6 @@ function cleanText(value, label, min, max) {
   const s = value.trim().replace(/\s+/g, ' ');
   if (s.length < min || s.length > max) throw bad(`${label} must be ${min} to ${max} characters`);
   return s;
-}
-
-// 'ne1 6qf' -> 'NE1 6QF'. Only checks the shape of a UK postcode, not that it exists.
-export function normalisePostcode(value) {
-  const compact = String(value ?? '').toUpperCase().replace(/\s+/g, '');
-  if (!/^[A-Z]{1,2}[0-9][A-Z0-9]?[0-9][A-Z]{2}$/.test(compact)) throw bad('Enter a UK postcode, for example NE1 6QF');
-  return `${compact.slice(0, -3)} ${compact.slice(-3)}`;
-}
-
-// POST /api/locations needs name, street, city and postcode. PATCH takes any of them, plus active.
-export function parseVenueInput(body, { partial = false } = {}) {
-  const b = body ?? {};
-  const out = {};
-  for (const [key, label, min, max] of [['name', 'Venue name', 2, 100], ['street', 'Street', 2, 120], ['city', 'City', 2, 80]]) {
-    if (b[key] === undefined) {
-      if (!partial) throw bad(`${label} is required`);
-      continue;
-    }
-    out[key] = cleanText(b[key], label, min, max);
-  }
-  if (b.postcode === undefined) {
-    if (!partial) throw bad('Postcode is required');
-  } else {
-    out.postcode = normalisePostcode(b.postcode);
-  }
-  if (partial && b.active !== undefined) {
-    if (typeof b.active !== 'boolean') throw bad('active must be true or false');
-    out.active = b.active;
-  }
-  if (partial && Object.keys(out).length === 0) throw bad('Send at least one thing to change');
-  return out;
 }
 
 // ?status=active|retired|all  (default given by the caller)

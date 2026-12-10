@@ -42,10 +42,10 @@ describe('API Tests', () => {
 
   // Reports
   describe('Reports', () => {
-    it('GET /api/reports/overview returns a summary', async () => {
-    const res = await request(app).get('/api/reports/overview')
+    it('GET /api/reports/summary returns the headline numbers', async () => {
+    const res = await request(app).get('/api/reports/summary')
     expect(res.status).toBe(200)
-    expect(res.body).toHaveProperty('summary')
+    expect(res.body).toHaveProperty('headline')
     })
   })
 

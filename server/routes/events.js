@@ -3,7 +3,7 @@ import { HttpError } from '../lib/http.js';
 import { parseId, parseEventFilters, parseWalkIn, parseEventInput, parseSuggestionQuery } from '../lib/params.js';
 import {
   listEvents, getEvent, getEventAttendees, getEventMenu, setAttendance, addWalkIn,
-  createEvent, updateEvent, removeEvent, suggestEventFigures,
+  createEvent, updateEvent, suggestEventFigures,
 } from '../queries/events.js';
 
 const router = Router();
@@ -31,13 +31,6 @@ router.patch('/:id', async (req, res) => {
   const result = await updateEvent(id, parseEventInput(req.body, { partial: true }));
   if (!result) throw new HttpError(404, 'Event not found');
   res.json({ ok: true, ...result });
-});
-
-// DELETE /api/events/:id  only works while the event has no registrations, volunteers or menu
-router.delete('/:id', async (req, res) => {
-  const removed = await removeEvent(parseId(req.params.id, 'event id'));
-  if (!removed) throw new HttpError(404, 'Event not found');
-  res.json({ ok: true, deleted: true });
 });
 
 // GET /api/events/:id
