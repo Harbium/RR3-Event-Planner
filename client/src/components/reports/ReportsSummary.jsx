@@ -42,6 +42,9 @@ export default function ReportsSummary() {
             <Button variant="outline" nativeButton={false} render={<Link to="/reports" />}>
               All reports
             </Button>
+            <Button variant="outline" nativeButton={false} render={<Link to="/venues" />}>
+              Venues
+            </Button>
           </div>
       </div>
 
