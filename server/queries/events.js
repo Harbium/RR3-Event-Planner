@@ -144,7 +144,7 @@ const WALK_IN_ERRORS = {
   MEAL_SOLD_OUT: [409, 'That meal has run out. Choose another meal.'],
 };
 
-// Register a walk-in and check them in, all in one go. The work is done by register_walk_in in server/db/checkin.sql.
+// Register a walk-in and check them in, all in one go. The work is done by register_walk_in in server/db/setup.sql.
 export async function addWalkIn(eventId, { name, attendeeId, mealId, requirementIds }) {
   const { data, error } = await supabase.rpc('register_walk_in', {
     p_event_id: eventId,
