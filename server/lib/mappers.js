@@ -33,7 +33,7 @@ export const toAttendee = (row) => ({
   registeredAt: row.registered_at,
 });
 
-// row from the venue_summary view
+// row from the location table
 export const toVenue = (row) => ({
   id: row.location_id,
   name: row.location_venue_name,
@@ -41,6 +41,4 @@ export const toVenue = (row) => ({
   city: row.location_city,
   postcode: row.location_postcode,
   active: row.active,
-  events: row.event_count,
-  upcomingEvents: row.upcoming_event_count,
 });

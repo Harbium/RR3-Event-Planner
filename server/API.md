@@ -27,7 +27,8 @@ The Express API behind the RR3 Event Planner. Every path starts with `/api`. Req
 | `POST /api/volunteers` | Add a volunteer |
 | `PUT /api/volunteers/:id` | Change a volunteer |
 | `DELETE /api/volunteers/:id` | Remove a volunteer |
-| `GET /api/reports/...` | The report figures (see Reports below) |
+| `GET /api/reports/summary` | Headline numbers and history charts for a date range |
+| `GET /api/reports/next-events` | Meals needed for the next events, against the portions planned |
 
 ## Events
 
@@ -118,7 +119,7 @@ A walk-in is allowed past capacity, and `overCapacity` says so. These are refuse
 
 ```json
 [ { "id": 9, "name": "Byker Community Trust", "street": "Raby St", "city": "Newcastle upon Tyne",
-    "postcode": "NE6 2AB", "active": true, "events": 80, "upcomingEvents": 8 } ]
+    "postcode": "NE6 2AB", "active": true } ]
 ```
 
 **`GET /api/dietary-requirements`** returns `[ { "id": 1, "name": "Vegan" }, { "id": 2, "name": "Vegetarian" }, ... ]`.
@@ -137,15 +138,33 @@ A walk-in is allowed past capacity, and `overCapacity` says so. These are refuse
 
 ## Reports
 
-These read-only endpoints feed the reports page. They will change when the reports are reworked.
+Both are read-only. They are worked out from three database views that summarise each event, and the definitions of
+every figure are in `docs/REPORTS.md`.
 
-| Path | Returns |
-|---|---|
-| `GET /api/reports/overview` | `{ summary, byLocation, dietary }`: headline totals |
-| `GET /api/reports/events?when=past&limit=` | `{ items, total }`: one row per event |
-| `GET /api/reports/monthly` | `{ items }`: totals per month |
-| `GET /api/reports/venues` | `{ items }`: totals per venue |
-| `GET /api/reports/meals` | `{ items }`: meals booked and eaten per month |
-| `GET /api/reports/dietary` | `{ monthly, byVenue }`: dietary requirements over time and by venue |
-| `GET /api/reports/forecast-accuracy` | `{ items }`: how close predictions were to real attendance |
-| `GET /api/reports/forecast/upcoming?limit=` | `{ method, modelError, items }`: expected attendance and meals for the next events |
+**`GET /api/reports/summary?range=12m`** covers finished events. `range` is `1m`, `6m`, `12m` (the default) or `all`.
+The time charts go by week for `1m` and by month otherwise, which `by` says. An event with people registered but nobody
+checked in is left out of the attendance and food figures (`checkInMissing` counts them). Percentages have one decimal
+place, or are `null` if there is nothing to divide by. The lists are cut to one item here:
+
+```json
+{
+  "range": "12m", "by": "month",
+  "headline": {"eventsHeld": 186, "peopleAttended": 8978, "showRate": 78.2, "foodWaste": 36.1, "fullyStaffed": 78.5, "checkInMissing": 12},
+  "overTime": [ {"period": "2025-12-01", "registered": 1161, "attended": 959, "prepared": 1365, "booked": 1147, "eaten": 948} ],
+  "byMeal": [ {"meal": "Lentil Potato Curry", "prepared": 4047, "booked": 3706, "eaten": 2893, "unused": 1154, "wastePct": 28.5} ],
+  "dietary": [ {"requirement": "Vegetarian", "registered": 1491, "share": 12.7} ]
+}
+```
+
+**`GET /api/reports/next-events?limit=8`** gives the next events, soonest first (`limit` up to 20). Expected people is
+the prediction the organiser confirmed for the event. Each dish's share comes from what people booked at the venue over
+the last 12 months, or at all venues if the venue has little history. `plannedPortions` is `null` until a menu is
+planned. One event, with its dish list cut to two:
+
+```json
+{
+  "id": 764, "name": "Christmas Community Lunch", "start": "2026-12-15T12:30:00+00:00", "venue": "Byker Community Trust", "expectedPeople": 61, "expectedMeals": 61, "plannedPortions": 75,
+  "dishes": [ {"meal": "Lentil Potato Curry", "expected": 26, "planned": 22}, {"meal": "Chicken Fried Rice", "expected": 12, "planned": 22} ],
+  "mayRunShort": ["Lentil Potato Curry"]
+}
+```

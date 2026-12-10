@@ -1,6 +1,6 @@
--- Reporting views + indexes for the RR3 Event Planner.
--- Run once in the Supabase SQL editor (safe to re-run). Everything the API aggregates lives
--- here, so Node never has to pull tens of thousands of rows to count them.
+-- Views + indexes for the RR3 Event Planner.
+-- Run once in the Supabase SQL editor (safe to re-run). Each view summarises one event (or one meal or
+-- dietary requirement at one event), so the API never has to count tens of thousands of rows itself.
 
 -- Indexes for the common lookups (the primary keys already cover event_id lookups).
 create index if not exists events_start_idx on public.events (event_start_datetime);
@@ -45,35 +45,3 @@ from public.event_attendees ea
 join public.attendee_requirements ar using (attendee_id)
 join public.dietary_requirements dr using (requirement_id)
 group by ea.event_id, ar.requirement_id, dr.requirement_name;
-
--- Headline numbers (single row). "past" = event has finished.
-create or replace view public.report_overview with (security_invoker = true) as
-select count(*) as total_events,
-       count(*) filter (where event_end_datetime >= now()) as upcoming_events,
-       count(*) filter (where event_end_datetime <  now()) as past_events,
-       coalesce(sum(registered)        filter (where event_end_datetime < now()), 0) as past_registered,
-       coalesce(sum(attended)          filter (where event_end_datetime < now()), 0) as past_attended,
-       coalesce(sum(capacity)          filter (where event_end_datetime < now()), 0) as past_capacity,
-       coalesce(sum(volunteers_needed) filter (where event_end_datetime < now()), 0) as past_volunteers_needed,
-       coalesce(sum(volunteers_booked) filter (where event_end_datetime < now()), 0) as past_volunteers_booked
-from public.event_summary;
-
--- Per venue totals.
-create or replace view public.report_by_location with (security_invoker = true) as
-select location_id, location_venue_name, location_city,
-       count(*) as events,
-       count(*) filter (where event_end_datetime < now()) as past_events,
-       coalesce(sum(registered) filter (where event_end_datetime < now()), 0) as past_registered,
-       coalesce(sum(attended)   filter (where event_end_datetime < now()), 0) as past_attended,
-       coalesce(sum(capacity)   filter (where event_end_datetime < now()), 0) as past_capacity
-from public.event_summary
-group by location_id, location_venue_name, location_city;
-
--- Dietary demand across all events (every requirement listed, even if zero).
-create or replace view public.report_dietary_summary with (security_invoker = true) as
-select d.requirement_id, d.requirement_name,
-       coalesce(sum(x.registered), 0) as registered,
-       coalesce(sum(x.attended), 0)   as attended
-from public.dietary_requirements d
-left join public.event_dietary_demand x using (requirement_id)
-group by d.requirement_id, d.requirement_name;

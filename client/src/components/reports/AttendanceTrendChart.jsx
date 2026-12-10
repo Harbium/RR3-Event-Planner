@@ -1,50 +1,35 @@
-import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import ChartCard from './ChartCard'
-import { axisTick, color, gridStroke, monthLabel, tooltipStyle } from './chartTheme'
-import { getMonthly } from '../../api/reports.js'
-import { useFetch } from '../../hooks/useFetch.js'
 import ChartWithTable from './ChartWithTable'
+import { axisTick, color, gridStroke, percentText, periodLabel, tooltipStyle } from './chartTheme'
 
-// Registered vs attended people per month, with the number of events held (which explains most month-to-month swings).
-// Props: from, to ('YYYY-MM-DD') to limit the months shown.
-export default function AttendanceTrendChart({ from, to }) {
-  const { data, loading, error } = useFetch(() => getMonthly({ from, to }), [from, to])
-  const rows = data?.items ?? []
+// People registered and people who came, per week or month.
+export default function AttendanceTrendChart({ rows = [], by = 'month', loading, error }) {
+  const label = (period) => periodLabel(period, by)
 
-  const tableColumns = ['Month', 'Registered', 'Attended', 'Events held']
-  const tableRows = rows.map(row => [
-    monthLabel(row.month),
-    row.registered ?? '-',
-    row.attended ?? '-',
-    row.events ?? '-',
-  ])
+  const tableColumns = [by === 'week' ? 'Week' : 'Month', 'Registered', 'Attended', 'Show rate']
+  const tableRows = rows.map((r) => [label(r.period), r.registered, r.attended, percentText(r.attended, r.registered)])
 
   return (
-    <ChartWithTable
-      title="Attendance over time"
-      columns={tableColumns}
-      rows={tableRows}
-    >
+    <ChartWithTable title="Attendance" columns={tableColumns} rows={tableRows}>
       <ChartCard
-        title="Attendance over time"
-        description="People registered and people who attended each month, and how many events were held"
-        summary="Monthly registrations, attendance and number of events held"
+        title="Attendance"
+        description="People registered and people who came"
+        summary="Registrations and attendance over time"
         loading={loading}
         error={error}
         empty={!loading && rows.length === 0}
       >
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
+          <BarChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
             <CartesianGrid stroke={gridStroke} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="month" tickFormatter={monthLabel} tick={axisTick} minTickGap={24} />
-            <YAxis yAxisId="people" tick={axisTick} width={48} />
-            <YAxis yAxisId="events" orientation="right" tick={axisTick} width={32} allowDecimals={false} />
-            <Tooltip labelFormatter={monthLabel} {...tooltipStyle} />
+            <XAxis dataKey="period" tickFormatter={label} tick={axisTick} minTickGap={24} />
+            <YAxis tick={axisTick} width={48} />
+            <Tooltip labelFormatter={label} {...tooltipStyle} />
             <Legend />
-            <Bar yAxisId="people" dataKey="registered" name="Registered" fill={color(0)} />
-            <Bar yAxisId="people" dataKey="attended" name="Attended" fill={color(2)} />
-            <Line yAxisId="events" dataKey="events" name="Events held" stroke={color(1)} strokeWidth={2} dot={false} />
-          </ComposedChart>
+            <Bar dataKey="registered" name="Registered" fill={color(0)} />
+            <Bar dataKey="attended" name="Attended" fill={color(2)} />
+          </BarChart>
         </ResponsiveContainer>
       </ChartCard>
     </ChartWithTable>

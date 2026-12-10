@@ -30,13 +30,9 @@ function parseDay(value, name) {
   return d;
 }
 
-// ?from=YYYY-MM-DD&to=YYYY-MM-DD for the report endpoints. Checked, then handed back as the same strings.
-export function parseDateRange(query) {
-  const from = text(query, 'from');
-  const to = text(query, 'to');
-  if (from) parseDay(from, 'from');
-  if (to) parseDay(to, 'to');
-  return { from, to };
+// ?range=1m|6m|12m|all for the reports (the last 12 months by default)
+export function parseRange(query) {
+  return oneOf(text(query, 'range') ?? '12m', ['1m', '6m', '12m', 'all'], 'range');
 }
 
 export function parsePaging(query, { defaultLimit = 20, maxLimit = 100 } = {}) {
@@ -49,7 +45,7 @@ export function parsePaging(query, { defaultLimit = 20, maxLimit = 100 } = {}) {
   return { limit, offset };
 }
 
-// Filters shared by GET /api/events and GET /api/reports/events: when, from, to (inclusive), location, limit, offset.
+// Filters for GET /api/events: when, from, to (inclusive), location, limit, offset.
 export function parseEventFilters(query, { defaultWhen = 'upcoming', defaultLimit = 20, maxLimit = 100 } = {}) {
   const when = oneOf(text(query, 'when') ?? defaultWhen, ['upcoming', 'past', 'all'], 'when');
   const from = text(query, 'from');

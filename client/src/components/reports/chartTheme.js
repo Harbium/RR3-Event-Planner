@@ -21,23 +21,11 @@ export const tooltipStyle = {
 export const monthLabel = (d) =>
   new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' })
 
-// 'YYYY-MM-DD' (first of a quarter) -> 'Q4 21'
-export const quarterLabel = (d) => {
-  const dt = new Date(`${d}T00:00:00Z`)
-  return `Q${Math.floor(dt.getUTCMonth() / 3) + 1} ${String(dt.getUTCFullYear()).slice(2)}`
-}
+// A week or month from the reports API: '2026-11-09' -> 'w/c 9 Nov' (week) or 'Nov 26' (month)
+export const periodLabel = (period, by) =>
+  by === 'week'
+    ? `w/c ${new Date(`${period}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}`
+    : monthLabel(period)
 
-// Tidy rows -> one object per `indexKey`, with one property per distinct `seriesKey` value.
-//   pivot(rows, 'month', 'mealName', 'chosen') -> [{ month, 'Lentil...': 12, 'Aloo...': 9 }, ...]
-// Returns { data, series } where series lists the distinct series names in order of first appearance.
-export function pivot(rows, indexKey, seriesKey, valueKey) {
-  const series = []
-  const byIndex = new Map()
-  for (const r of rows) {
-    if (!series.includes(r[seriesKey])) series.push(r[seriesKey])
-    const row = byIndex.get(r[indexKey]) ?? { [indexKey]: r[indexKey] }
-    row[r[seriesKey]] = r[valueKey]
-    byIndex.set(r[indexKey], row)
-  }
-  return { data: [...byIndex.values()], series }
-}
+// part of whole as a percentage with one decimal place, or '-' if there is nothing to divide by
+export const percentText = (part, whole) => (whole > 0 ? `${Math.round((1000 * part) / whole) / 10}%` : '-')
