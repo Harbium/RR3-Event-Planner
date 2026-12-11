@@ -1,12 +1,16 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router'
 import { fetchEvents } from '../api/events.js'
+import PageLayout from '@/layouts/PageLayout'
+import EventsList from '@/components/EventsList'
+import { Button } from '@/components/ui/button'
+import { StatusMessage } from '@/components/ui/status-message'
 
 const PAGE_SIZE = 20
 
 /**
  * AllEvents page
- * Displays a paginated list of all events with Previous/Next navigation.
+ * Upcoming events, a page at a time, shown as the same cards the dashboard uses.
  * SCRUM-79
  */
 
@@ -45,77 +49,28 @@ export default function AllEvents() {
   }, [offset])
 
   return (
-    <div style={{ padding: '1.5rem', maxWidth: '800px', margin: '0 auto' }}>
-      <h1>All Events</h1>
+    <PageLayout
+      title="All events"
+      back={{ to: '/', label: 'Back to events' }}
+      actions={
+        <Button nativeButton={false} render={<Link to="/events/new" />}>
+          New event
+        </Button>
+      }
+    >
+      {loading && <StatusMessage type="loading" title="Loading events..." />}
+      {error && <StatusMessage type="error" title="Could not load events">{error}</StatusMessage>}
+      {!loading && !error && <EventsList events={events} />}
 
-      {loading && <p>Loading...</p>}
-      {error && <p role="alert">{error}</p>}
-
-      <ul style={{ listStyle: 'none', padding: 0 }}>
-        {events.map(event => {
-          const start = event.start || event.event_start_datetime
-          const date = start
-            ? new Date(start).toLocaleDateString('en-GB', {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-                year: 'numeric',
-              })
-            : ''
-          return (
-            <li
-              key={event.event_id || event.id}
-              style={{
-                padding: '0.75rem 0',
-                borderBottom: '1px solid #eee',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-              }}
-            >
-              <div>
-                <strong>{event.name}</strong>
-                {date && <div style={{ color: '#555', fontSize: '0.9rem' }}>{date}</div>}
-              </div>
-              <Link to={`/events/${event.event_id || event.id}`}>View</Link>
-            </li>
-          )
-        })}
-      </ul>
-
-      <div style={{ marginTop: '1.5rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <button
-          disabled={offset === 0 || loading}
-          onClick={() => setOffset(o => Math.max(0, o - PAGE_SIZE))}
-          style={{
-            padding: '0.5rem 1rem',
-            backgroundColor: offset === 0 ? '#ccc' : '#2563eb',
-            color: 'white',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: offset === 0 ? 'not-allowed' : 'pointer',
-          }}
-        >
+      <div className="flex items-center gap-3">
+        <Button variant="outline" disabled={offset === 0 || loading} onClick={() => setOffset((o) => Math.max(0, o - PAGE_SIZE))}>
           Previous
-        </button>
-
-        <span style={{ fontWeight: '500' }}>Page {page}</span>
-
-        <button
-          disabled={!hasMore || loading}
-          onClick={() => setOffset(o => o + PAGE_SIZE)}
-          style={{
-            padding: '0.5rem 1rem',
-            backgroundColor: !hasMore ? '#ccc' : '#2563eb',
-            color: 'white',
-            border: 'none',
-            borderRadius: '6px',
-            cursor: !hasMore ? 'not-allowed' : 'pointer',
-          }}
-        >
+        </Button>
+        <span className="text-sm text-muted-foreground">Page {page}</span>
+        <Button variant="outline" disabled={!hasMore || loading} onClick={() => setOffset((o) => o + PAGE_SIZE)}>
           Next
-        </button>
+        </Button>
       </div>
-    </div>
+    </PageLayout>
   )
 }
