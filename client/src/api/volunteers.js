@@ -2,9 +2,8 @@ import { api } from './client.js'
 
 const json = { 'Content-Type': 'application/json' }
 
-// Volunteers and their roles
+// Volunteers
 export const getVolunteers = (options) => api('/volunteers', options)
-export const getVolunteerRoles = (options) => api('/volunteers/roles', options)
 
 export const createVolunteer = (volunteer) =>
   api('/volunteers', { method: 'POST', headers: json, body: JSON.stringify(volunteer) })
