@@ -1,11 +1,15 @@
 import { useRef, useState } from "react";
 import { Button } from "./ui/button";
 import { Card, CardTitle, CardContent, CardHeader } from "./ui/card";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { StatusMessage } from "./ui/status-message";
 import { fetchLocations, fetchSuggestions } from "../api/events.js";
 import { useFetch } from "../hooks/useFetch.js";
  
-const inputClass =
-  "w-full h-11 rounded-md border border-gray-300 bg-white px-3 text-base text-gray-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500";
+// The kit has no dropdown, so the venue list borrows the kit Input's look.
+const selectClass =
+  "h-11 w-full min-w-0 rounded-md border border-input bg-background px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40";
  
 const isWhole = (s, min) => s !== "" && Number.isInteger(Number(s)) && Number(s) >= min;
  
@@ -39,9 +43,9 @@ const warningText = (w) => (typeof w === "string" ? w : w?.message ?? JSON.strin
 function Field({ id, label, hint, children }) {
   return (
     <div>
-      <label htmlFor={id} className="block mb-1 font-medium">{label}</label>
+      <Label htmlFor={id} className="mb-2">{label}</Label>
       {children}
-      {hint && <p className="mt-1 text-sm text-gray-600">{hint}</p>}
+      {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -49,15 +53,16 @@ function Field({ id, label, hint, children }) {
 /**
  * One form for both screens.
  *   mode            'create' | 'edit'
- *   title           heading for the card
+ *   title           (optional) heading for the card; pages that have their own heading leave it out
  *   initialValues   { name, locationId, start, end, capacity, predicted, volunteersNeeded }, all strings;
  *                   start / end as "YYYY-MM-DDTHH:mm" in UK time
  *   submitLabel     e.g. "Create event" / "Save changes"
  *   onSubmit(body)  calls the API and returns its response ({ event, warnings }); rejects with a message
  *   onDone(event)   called once saved (after the organiser has seen any warnings)
+ *   onCancel()      (optional) shows a Cancel button that calls this
  *   currentLocation (edit only) the event's venue, so it stays selectable even if it has since been retired
  */
-export default function EventForm({ mode, title, initialValues, submitLabel, onSubmit, onDone, currentLocation }) {
+export default function EventForm({ mode, title, initialValues, submitLabel, onSubmit, onDone, onCancel, currentLocation }) {
   const [values, setValues] = useState(initialValues);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -143,33 +148,33 @@ export default function EventForm({ mode, title, initialValues, submitLabel, onS
   if (saved) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>Saved, with a warning</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p>The event was saved, but it overlaps with:</p>
-          <ul>
+        <CardContent className="flex flex-col gap-4">
+          <StatusMessage type="warning" title="Saved, with a warning">
+            The event was saved, but it overlaps with other events at this venue:
+          </StatusMessage>
+          <ul className="list-disc pl-6 text-sm">
             {saved.warnings.map((w, i) => (
               <li key={i}>{warningText(w)}</li>
             ))}
           </ul>
-          <Button onClick={() => onDone(saved.event)}>Go to event</Button>
+          <Button className="w-fit" onClick={() => onDone(saved.event)}>Go to event</Button>
         </CardContent>
       </Card>
     );
   }
- 
+
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-      </CardHeader>
+      {title && (
+        <CardHeader>
+          <CardTitle>{title}</CardTitle>
+        </CardHeader>
+      )}
       <CardContent>
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <Field id="event-name" label="Event name">
-            <input
+            <Input
               id="event-name"
-              className={inputClass}
               value={values.name}
               onChange={set("name")}
               onBlur={() => loadSuggestions(values)}
@@ -178,7 +183,7 @@ export default function EventForm({ mode, title, initialValues, submitLabel, onS
           </Field>
  
           <Field id="event-venue" label="Venue">
-            <select id="event-venue" className={inputClass} value={values.locationId} onChange={changeLocation}>
+            <select id="event-venue" className={selectClass} value={values.locationId} onChange={changeLocation}>
               <option value="">{locationsLoading ? "Loading venues..." : "Choose a venue"}</option>
               {options.map((l) => (
                 <option key={l.id} value={l.id}>
@@ -187,34 +192,41 @@ export default function EventForm({ mode, title, initialValues, submitLabel, onS
                 </option>
               ))}
             </select>
-            {locationsError && <p role="alert">Could not load venues: {locationsError}</p>}
+            {locationsError && <StatusMessage type="error" className="mt-2" title="Could not load venues">{locationsError}</StatusMessage>}
           </Field>
  
           <Field id="event-start" label="Starts (UK time)">
-            <input id="event-start" type="datetime-local" className={inputClass} value={values.start} onChange={set("start")} />
+            <Input id="event-start" type="datetime-local" value={values.start} onChange={set("start")} />
           </Field>
  
           <Field id="event-end" label="Ends (UK time)">
-            <input id="event-end" type="datetime-local" className={inputClass} value={values.end} onChange={set("end")} />
+            <Input id="event-end" type="datetime-local" value={values.end} onChange={set("end")} />
           </Field>
  
           <Field id="event-capacity" label="Capacity" hint={mode === "edit" ? "Cannot be lower than the number already registered." : undefined}>
-            <input id="event-capacity" type="number" inputMode="numeric" min="1" className={inputClass} value={values.capacity} onChange={setFigure("capacity")} />
+            <Input id="event-capacity" type="number" inputMode="numeric" min="1" value={values.capacity} onChange={setFigure("capacity")} />
           </Field>
  
           <Field id="event-predicted" label="Predicted attendance" hint={suggestion ?? undefined}>
-            <input id="event-predicted" type="number" inputMode="numeric" min="0" className={inputClass} value={values.predicted} onChange={setFigure("predicted")} />
+            <Input id="event-predicted" type="number" inputMode="numeric" min="0" value={values.predicted} onChange={setFigure("predicted")} />
           </Field>
  
           <Field id="event-volunteers" label="Volunteers needed">
-            <input id="event-volunteers" type="number" inputMode="numeric" min="0" className={inputClass} value={values.volunteersNeeded} onChange={setFigure("volunteersNeeded")} />
+            <Input id="event-volunteers" type="number" inputMode="numeric" min="0" value={values.volunteersNeeded} onChange={setFigure("volunteersNeeded")} />
           </Field>
  
-          {error && <p role="alert">{error}</p>}
+          {error && <StatusMessage type="error" title={error} />}
  
-          <Button type="submit" disabled={saving}>
-            {saving ? "Saving..." : submitLabel}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving..." : submitLabel}
+            </Button>
+            {onCancel && (
+              <Button type="button" variant="outline" onClick={onCancel}>
+                Cancel
+              </Button>
+            )}
+          </div>
         </form>
       </CardContent>
     </Card>

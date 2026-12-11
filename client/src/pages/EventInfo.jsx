@@ -1,6 +1,7 @@
 import { Link, useParams, useNavigate } from 'react-router'
 import { useCheckIn } from '../hooks/useCheckIn.js'
 import { useFetch } from '../hooks/useFetch.js'
+import { StatusMessage } from '@/components/ui/status-message'
 import { getDietaryRequirements } from '../api/events.js'
 import { Button } from '../components/ui/button'
 import EventCard from '../components/EventCard.jsx'
@@ -25,8 +26,8 @@ export default function EventInformation() {
     return (
       <main className="mx-auto flex max-w-5xl flex-col gap-4 p-4">
         {back}
-        {checkIn.loading && <p className="text-muted-foreground">Loading event...</p>}
-        {checkIn.error && <p role="alert">Could not load event: {checkIn.error}</p>}
+        {checkIn.loading && <StatusMessage type="loading" title="Loading event..." />}
+        {checkIn.error && <StatusMessage type="error" title="Could not load event">{checkIn.error}</StatusMessage>}
       </main>
     )
   }

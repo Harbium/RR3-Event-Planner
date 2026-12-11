@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { Button } from './ui/button'
+import { StatusMessage } from './ui/status-message'
+import PageLayout from '@/layouts/PageLayout'
 import { getReportSummary, getNextEvents } from '../api/reports.js'
 import { useFetch } from '../hooks/useFetch.js'
 import HeadlineNumbers from './reports/HeadlineNumbers'
@@ -26,13 +27,7 @@ export default function Reports() {
   const state = { loading: summary.loading, error: summary.error }
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-8 p-4">
-      <div className="flex flex-col gap-3">
-        <Button variant="outline" className="w-fit" nativeButton={false} render={<Link to="/" />}>
-          ← Back to events
-        </Button>
-        <h1>Reports</h1>
-      </div>
+    <PageLayout title="Reports" back={{ to: '/', label: 'Back to events' }} wide>
 
       <section className="flex flex-col gap-4">
         <h2>Coming up</h2>
@@ -57,7 +52,7 @@ export default function Reports() {
           </div>
         </div>
 
-        {summary.error && <p role="alert">Could not load the reports: {summary.error}</p>}
+        {summary.error && <StatusMessage type="error" title="Could not load the reports">{summary.error}</StatusMessage>}
         {s && <HeadlineNumbers headline={s.headline} />}
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -67,6 +62,6 @@ export default function Reports() {
           <DietaryNeedsChart rows={s?.dietary} {...state} />
         </div>
       </section>
-    </main>
+    </PageLayout>
   )
 }

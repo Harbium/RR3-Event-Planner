@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react'
 import VolunteerForm from '../components/VolunteerForm'
+import PageLayout from '@/layouts/PageLayout'
+import { Button } from '@/components/ui/button'
+import { StatusMessage } from '@/components/ui/status-message'
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import {
   getVolunteers, getVolunteerRoles, createVolunteer, updateVolunteer, deleteVolunteer,
 } from '../api/volunteers.js'
@@ -71,54 +75,67 @@ export default function Volunteers() {
     }
   }
 
-  if (loading) return <p>Loading volunteers...</p>
+  const startAdding = () => {
+    setEditing(null)
+    setShowForm(true)
+  }
+  const closeForm = () => {
+    setShowForm(false)
+    setEditing(null)
+  }
 
   return (
-    <div style={{ padding: '1.5rem' }}>
-      <h1>Volunteers</h1>
-      {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
-      <button onClick={() => { setEditing(null); setShowForm(true) }} style={{ marginBottom: '1rem', backgroundColor: '#2563eb', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px' }}>
-        Add Volunteer
-      </button>
+    <PageLayout title="Volunteers" back={{ to: '/', label: 'Back to events' }} actions={<Button onClick={startAdding}>Add volunteer</Button>}>
+      {error && <StatusMessage type="error" title={error} />}
 
       {showForm && (
         <VolunteerForm
+          key={editing ? idOf(editing) : 'new'}
           onSubmit={handleSave}
           initial={editing || {}}
           roles={roles}
-          onCancel={() => { setShowForm(false); setEditing(null) }}
+          onCancel={closeForm}
         />
       )}
 
-      <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '1rem' }}>
-        <thead>
-          <tr style={{ borderBottom: '2px solid #ccc' }}>
-            <th style={{ textAlign: 'left', padding: '0.5rem' }}>Name</th>
-            <th style={{ textAlign: 'left', padding: '0.5rem' }}>Email</th>
-            <th style={{ textAlign: 'left', padding: '0.5rem' }}>Phone</th>
-            <th style={{ textAlign: 'left', padding: '0.5rem' }}>Role</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {volunteers.map(v => (
-            <tr key={idOf(v)} style={{ borderBottom: '1px solid #eee' }}>
-              <td style={{ padding: '0.5rem' }}>{v.name}</td>
-              <td style={{ padding: '0.5rem' }}>{v.email || v.volunteer_contact_email}</td>
-              <td style={{ padding: '0.5rem' }}>{v.phone || v.volunteer_contact_number}</td>
-              <td style={{ padding: '0.5rem' }}>{roleName(roles, v)}</td>
-              <td style={{ padding: '0.5rem' }}>
-                <button onClick={() => { setEditing(v); setShowForm(true) }}>Edit</button>
-                {' '}
-                <button onClick={() => handleDelete(idOf(v))}>Delete</button>
-              </td>
-            </tr>
-          ))}
-          {volunteers.length === 0 && (
-            <tr><td colSpan="5" style={{ padding: '1rem', color: '#666' }}>No volunteers yet</td></tr>
-          )}
-        </tbody>
-      </table>
-    </div>
+      {loading && <StatusMessage type="loading" title="Loading volunteers..." />}
+      {!loading && volunteers.length === 0 && !error && <StatusMessage type="empty" title="No volunteers yet" />}
+
+      {!loading && volunteers.length > 0 && (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Phone</TableHead>
+              <TableHead>Role</TableHead>
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {volunteers.map((v) => (
+              <TableRow key={idOf(v)}>
+                <TableCell className="font-medium">{v.name}</TableCell>
+                <TableCell>{v.email || v.volunteer_contact_email}</TableCell>
+                <TableCell>{v.phone || v.volunteer_contact_number}</TableCell>
+                <TableCell>{roleName(roles, v)}</TableCell>
+                <TableCell>
+                  <div className="flex justify-end gap-2">
+                    <Button size="sm" variant="outline" aria-label={`Edit ${v.name}`} onClick={() => { setEditing(v); setShowForm(true) }}>
+                      Edit
+                    </Button>
+                    <Button size="sm" variant="destructive" aria-label={`Delete ${v.name}`} onClick={() => handleDelete(idOf(v))}>
+                      Delete
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </PageLayout>
   )
 }

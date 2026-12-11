@@ -1,7 +1,9 @@
-import { Link, useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import { fetchEvent, updateEvent } from '../api/events.js'
 import { useFetch } from '../hooks/useFetch.js'
 import EventForm from '../components/EventForm.jsx'
+import PageLayout from '@/layouts/PageLayout'
+import { StatusMessage } from '@/components/ui/status-message'
 
 // The API sends ISO times with an offset; <input type="datetime-local"> wants "YYYY-MM-DDTHH:mm"
 // in UK time. (If client/src/lib/format.js already has a helper for this, use it instead.)
@@ -20,16 +22,23 @@ export default function EventEdit() {
   const navigate = useNavigate()
   const { data: event, loading, error } = useFetch((opts) => fetchEvent(id, opts), [id])
 
-  if (loading) return <p>Loading event...</p>
-  if (error) return <p role="alert">Could not load event: {error}</p>
+  const back = { to: `/events/${id}`, label: 'Back to the event' }
+
+  if (loading || error) {
+    return (
+      <PageLayout title="Edit event" back={back}>
+        {loading && <StatusMessage type="loading" title="Loading event..." />}
+        {error && <StatusMessage type="error" title="Could not load event">{error}</StatusMessage>}
+      </PageLayout>
+    )
+  }
 
   // Finished events feed the reports, so the server refuses edits; say so up front rather than after typing
   if (new Date(event.end) < new Date()) {
     return (
-      <>
-        <p role="alert">This event has finished, so it cannot be edited.</p>
-        <Link to={`/events/${id}`}>Back to the event</Link>
-      </>
+      <PageLayout title="Edit event" back={back}>
+        <StatusMessage type="warning" title="This event has finished, so it cannot be edited." />
+      </PageLayout>
     )
   }
 
@@ -44,14 +53,16 @@ export default function EventEdit() {
   }
 
   return (
-    <EventForm
-      mode="edit"
-      title={`Edit ${event.name}`}
-      initialValues={initialValues}
-      submitLabel="Save changes"
-      onSubmit={(body) => updateEvent(id, body)}
-      onDone={() => navigate(`/events/${id}`)}
-      currentLocation={event.location}
-    />
+    <PageLayout title={`Edit ${event.name}`} back={back}>
+      <EventForm
+        mode="edit"
+        initialValues={initialValues}
+        submitLabel="Save changes"
+        onSubmit={(body) => updateEvent(id, body)}
+        onDone={() => navigate(`/events/${id}`)}
+        onCancel={() => navigate(`/events/${id}`)}
+        currentLocation={event.location}
+      />
+    </PageLayout>
   )
 }
