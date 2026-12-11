@@ -5,38 +5,28 @@ import { Button } from '@/components/ui/button'
 import { StatusMessage } from '@/components/ui/status-message'
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table'
 import {
-  getVolunteers, getVolunteerRoles, createVolunteer, updateVolunteer, deleteVolunteer,
+  getVolunteers, createVolunteer, updateVolunteer, deleteVolunteer,
 } from '../api/volunteers.js'
 
 // the lists may arrive as a plain array or as { items }, so accept both
 const asList = (data) => (Array.isArray(data) ? data : data?.items ?? [])
 
-// the field names differ between versions of the endpoint, so read either one
+// the id field differs between versions of the endpoint, so read either one
 const idOf = (v) => v.volunteer_id ?? v.id
-const roleName = (roles, v) => {
-  const role = roles.find((r) => (r.role_id ?? r.id) === (v.roleId ?? v.role_id))
-  return role?.role_name ?? role?.name ?? '-'
-}
 
 export default function Volunteers() {
   const [volunteers, setVolunteers] = useState([])
-  const [roles, setRoles] = useState([])
   const [editing, setEditing] = useState(null)
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // Fetch roles and volunteers on load
+  // Fetch the volunteers on load
   useEffect(() => {
     const controller = new AbortController()
     async function load() {
       try {
-        const [roleList, volunteerList] = await Promise.all([
-          getVolunteerRoles({ signal: controller.signal }),
-          getVolunteers({ signal: controller.signal }),
-        ])
-        setRoles(asList(roleList))
-        setVolunteers(asList(volunteerList))
+        setVolunteers(asList(await getVolunteers({ signal: controller.signal })))
       } catch (err) {
         if (err.name !== 'AbortError') setError(err.message || 'Failed to load volunteers')
       } finally {
@@ -93,7 +83,6 @@ export default function Volunteers() {
           key={editing ? idOf(editing) : 'new'}
           onSubmit={handleSave}
           initial={editing || {}}
-          roles={roles}
           onCancel={closeForm}
         />
       )}
@@ -108,7 +97,6 @@ export default function Volunteers() {
               <TableHead>Name</TableHead>
               <TableHead>Email</TableHead>
               <TableHead>Phone</TableHead>
-              <TableHead>Role</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -120,7 +108,6 @@ export default function Volunteers() {
                 <TableCell className="font-medium">{v.name}</TableCell>
                 <TableCell>{v.email || v.volunteer_contact_email}</TableCell>
                 <TableCell>{v.phone || v.volunteer_contact_number}</TableCell>
-                <TableCell>{roleName(roles, v)}</TableCell>
                 <TableCell>
                   <div className="flex justify-end gap-2">
                     <Button size="sm" variant="outline" aria-label={`Edit ${v.name}`} onClick={() => { setEditing(v); setShowForm(true) }}>
