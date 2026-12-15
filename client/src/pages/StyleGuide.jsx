@@ -1,4 +1,6 @@
+import { useState } from "react"
 import WalkInForm from "@/components/WalkInForm"
+import MealPlans from "@/components/MealPlans"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -11,6 +13,25 @@ import {
   Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose,
 } from "@/components/ui/dialog"
 import { StatusMessage } from "@/components/ui/status-message"
+
+// sample data for the meal plans example below
+const DIETS = [
+  { id: 1, name: "Vegetarian" },
+  { id: 2, name: "Vegan" },
+  { id: 3, name: "Halal" },
+  { id: 4, name: "Nut allergy" },
+]
+
+function MealPlansExample() {
+  const [plans, setPlans] = useState([
+    { id: 1, name: "Lentil stew", suits: [1, 2, 3, 4], cost: 1.2 },
+    { id: 2, name: "Chicken curry", suits: [3, 4], cost: 1.85 },
+  ])
+  const save = (plan) =>
+    setPlans(plan.id ? plans.map((p) => (p.id === plan.id ? plan : p)) : [...plans, { ...plan, id: Date.now() }])
+  const remove = (id) => setPlans(plans.filter((p) => p.id !== id))
+  return <MealPlans plans={plans} requirements={DIETS} onSave={save} onRemove={remove} />
+}
 
 // page to check our components match the design spec - open /style-guide
 export default function StyleGuide() {
@@ -161,6 +182,24 @@ export default function StyleGuide() {
           Showing the last update at 12:41. Changes may not be saved.
         </StatusMessage>
         <StatusMessage type="success" title="Event saved" />
+      </section>
+
+      <section className="space-y-3">
+        <h2>Meal plans (release 2)</h2>
+        <MealPlansExample />
+      </section>
+
+      <section className="max-w-2xl space-y-3">
+        <h2>Accessibility rules</h2>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>Every input has a visible label, not just a placeholder.</li>
+          <li>Status and allergies always use a word or icon as well as colour.</li>
+          <li>Buttons are at least 44px tall. Small buttons inside tables still have 24px or more.</li>
+          <li>Use our pop-up (Dialog) instead of the browser's confirm(), so it works with screen readers.</li>
+          <li>Icon or repeated buttons get hidden text, e.g. "Edit Lentil stew", so screen readers know which one.</li>
+          <li>Every page uses PageLayout, so it has one main area and one h1.</li>
+          <li>Pages must work at 320px wide without scrolling sideways.</li>
+        </ul>
       </section>
     </main>
   )

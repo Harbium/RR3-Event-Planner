@@ -19,7 +19,7 @@ function StatusMessage({ type = "empty", title, children, action, className }) {
       role={type === "error" ? "alert" : "status"}
       className={cn("flex items-start gap-3 rounded-md border px-4 py-3", box, className)}
     >
-      <Icon className={cn("mt-0.5 size-5 shrink-0", spin && "animate-spin")} aria-hidden="true" />
+      <Icon className={cn("mt-0.5 size-5 shrink-0", spin && "motion-safe:animate-spin")} aria-hidden="true" />
       <div className="flex-1">
         {title && <p className="font-semibold">{title}</p>}
         {children && <p className="text-sm">{children}</p>}
